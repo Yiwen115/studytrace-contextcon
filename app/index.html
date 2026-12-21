@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyTrace — agents that remember how you learn</title>
+<style>
+  :root{--bg:#0f1420;--card:#1a2233;--line:#2b3852;--text:#eef2fa;--muted:#9fb0cc;
+        --accent:#5eead4;--accent2:#fbbf24;--bad:#f87171;--good:#4ade80}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.55}
+  header{padding:28px 20px 8px;max-width:1080px;margin:auto}
+  h1{margin:0;font-size:30px} .sub{color:var(--muted);margin-top:6px;max-width:760px}
+  .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;
+    padding:2px 10px;font-size:13px;color:var(--accent);margin-top:10px}
+  main{max-width:1080px;margin:auto;padding:16px 20px 40px;display:grid;gap:16px}
+  .agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:14px}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button{background:var(--accent);color:#06251f;border:0;border-radius:10px;
+    padding:10px 14px;font-weight:650;cursor:pointer;font-size:15px}
+  button.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
+  button:disabled{opacity:.45;cursor:wait}
+  select,input[type=text]{background:#0b101c;color:var(--text);border:1px solid var(--line);
+    border-radius:10px;padding:9px 10px;font-size:15px}
+  .hint{font-size:17px}.why{color:var(--accent2)}
+  .trace li{margin-bottom:10px}.muted{color:var(--muted);font-size:14px}
+  .mem{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:720px){.mem{grid-template-columns:1fr}}
+  .tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+  .metrics{display:flex;flex-wrap:wrap;gap:18px}.metrics b{font-size:22px;color:var(--accent)}
+  .err{color:var(--bad)} code{background:#0b101c;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>StudyTrace</h1>
+  <p class="sub">Three learning agents share one governed memory. The tutor never
+  repeats a hint that already failed, a new learner benefits from anonymised
+  cohort patterns, and every decision can answer <em>“why did the agent do that?”</em></p>
+  <span class="badge" id="backend">memory backend: …</span>
+</header>
+<main>
+  <section class="agents">
+    <div class="card"><h3>1 · Diagnostic Agent</h3>
+      <p>Detects the misconception behind a wrong answer and writes it to shared memory.</p></div>
+    <div class="card"><h3>2 · Tutor Agent</h3>
+      <p>Retrieves what worked and what failed — for this learner and the cohort — before choosing a hint.</p></div>
+    <div class="card"><h3>3 · Planner Agent</h3>
+      <p>Updates mastery from the recorded outcome and schedules spaced review.</p></div>
+  </section>
+
+  <section class="card">
+    <h3>Demo script</h3>
+    <p class="muted">Question: “Ice-cream sales and drowning incidents rise together.
+    Does ice cream cause drowning?” Run session 1 (analogy fails), session 2
+    (tutor remembers and switches strategy), promote the anonymised pattern,
+    then start a new learner who skips the failed hint on day one.</p>
+    <div class="controls" style="margin-top:12px">
+      <label>Learner <input type="text" id="learner" value="Mia" size="10"></label>
+      <button id="s1">Session 1 · still confused</button>
+      <button id="s2">Session 2 · understood</button>
+      <button id="promote" class="secondary">Promote anonymised pattern (consent ✓)</button>
+      <button id="newlearner" class="secondary">New learner: Leo</button>
+      <button id="artifact" class="secondary">Save report artifact</button>
+      <button id="reset" class="secondary">Reset</button>
+    </div>
+    <p id="status" class="muted"></p>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <h3 id="resultTitle"></h3>
+    <p class="hint" id="hint"></p>
+    <p class="why" id="why"></p>
+    <p class="muted" id="mastery"></p>
+  </section>
+
+  <section class="card">
+    <h3>Decision trace — show your work</h3>
+    <p class="muted" id="chain"></p>
+    <ol class="trace" id="trace"><li class="muted">Run a session to see each agent’s reasoning.</li></ol>
+  </section>
+
+  <section class="card">
+    <h3>Token efficiency (measured locally)</h3>
+    <div class="metrics">
+      <div><b id="mBase">–</b><div class="muted">tokens if all history is stuffed into the prompt</div></div>
+      <div><b id="mSlice">–</b><div class="muted">tokens in the retrieved memory slice</div></div>
+      <div><b id="mSave">–</b><div class="muted">fewer tokens sent</div></div>
+      <div><b>12/12 vs 4/12</b><div class="muted">learners who understood, StudyTrace vs no-memory tutor (benchmark, 0 repeated failed hints vs 16)</div></div>
+    </div>
+  </section>
+
+  <section class="mem">
+    <div class="card"><h3>Private learner memory</h3><ul id="privateMem"></ul></div>
+    <div class="card"><h3>Shared cohort memory</h3><ul id="sharedMem"></ul></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+async function post(path, body={}) {
+  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
+                               body: JSON.stringify(body)});
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+async function refresh() {
+  const s = await (await fetch('/api/state')).json();
+  $('backend').textContent = 'memory backend: ' + s.backend;
+  const priv = s.memories.filter(m => m.visibility === 'private');
+  const shared = s.memories.filter(m => m.visibility === 'shared');
+  $('privateMem').innerHTML = priv.map(m =>
+    `<li><span class="tag">${m.agent}</span> ${m.text}</li>`).join('') || '<li class="muted">Empty</li>';
+  $('sharedMem').innerHTML = shared.map(m =>
+    `<li><span class="tag">anonymised</span> ${m.text}</li>`).join('') || '<li class="muted">Nothing promoted yet</li>';
+  $('chain').textContent = s.chain && s.chain.traces
+    ? `Hash-chained trace ledger: valid=${s.chain.valid} · ${s.chain.traces} traces · head ${s.chain.head}` : '';
+  if (s.traces.length) $('trace').innerHTML = s.traces.map(t =>
+    `<li><b>${t.agent}</b> — ${t.decision}<br><span class="muted">Why: ${t.why}
+     · memories used: ${t.retrieved_memory_ids.join(', ') || 'none'}
+     · rejected: ${t.rejected_alternative}</span></li>`).join('');
+}
+async function run(learner, feedback) {
+  $('status').textContent = 'Agents working…';
+  try {
+    const r = await post('/api/session', {learner, answer:'causes', feedback});
+    $('result').hidden = false;
+    $('resultTitle').textContent = `${learner} · Tutor strategy: ${r.strategy_label}`;
+    $('hint').textContent = r.hint;
+    $('why').textContent = 'Why this hint? ' + r.steps[1].why;
+    $('mastery').textContent = `Mastery now ${Math.round(r.mastery*100)}% · next review ${r.review_date}`;
+    $('mBase').textContent = r.metrics.history_tokens_if_stuffed;
+    $('mSlice').textContent = r.metrics.retrieved_slice_tokens;
+    $('mSave').textContent = r.metrics.token_savings_pct + '%';
+    $('status').textContent = 'Done. Every step above is in the decision trace.';
+  } catch (e) { $('status').innerHTML = '<span class="err">' + e.message + '</span>'; }
+  refresh();
+}
+$('s1').onclick = () => run($('learner').value || 'Mia', 'still_confused');
+$('s2').onclick = () => run($('learner').value || 'Mia', 'understood');
+$('newlearner').onclick = () => { $('learner').value = 'Leo'; run('Leo', 'understood'); };
+$('promote').onclick = async () => {
+  try {
+    const r = await post('/api/promote', {learner: $('learner').value || 'Mia', consent: true});
+    $('status').textContent = `Promoted ${r.promoted} anonymised pattern(s) to shared memory. No learner name was stored.`;
+  } catch (e) { $('status').innerHTML = '<span class="err">' + e.message + '</span>'; }
+  refresh();
+};
+$('artifact').onclick = async () => {
+  try { const r = await post('/api/artifact');
+        $('status').textContent = 'Report saved: ' + r.stored; }
+  catch (e) { $('status').innerHTML = '<span class="err">' + e.message + '</span>'; }
+};
+$('reset').onclick = async () => { await post('/api/reset'); location.reload(); };
+refresh();
+</script>
+</body>
+</html>

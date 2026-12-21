@@ -1,0 +1,17 @@
+{
+  "learners": 12,
+  "max_sessions_each": 3,
+  "no_memory_tutor": {
+    "success": "4/12",
+    "total_sessions": 28,
+    "repeated_failed_hints": 16
+  },
+  "studytrace": {
+    "success": "12/12",
+    "total_sessions": 14,
+    "repeated_failed_hints": 0,
+    "token_savings_pct_last_session": 72,
+    "trace_chain_valid": true,
+    "traces": 42
+  }
+}
