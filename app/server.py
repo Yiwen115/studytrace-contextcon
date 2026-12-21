@@ -11,7 +11,7 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from studytrace import StudyTrace, make_memory
+from studytrace import CONCEPT, CONCEPTS, StudyTrace, make_memory
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = StudyTrace(make_memory(ROOT / "data"))
@@ -38,6 +38,14 @@ class Handler(BaseHTTPRequestHandler):
                        "text/html; charset=utf-8")
         elif self.path == "/api/state":
             self._json(APP.state())
+        elif self.path == "/api/benchmark":
+            bench_file = ROOT / "data" / "benchmark.json"
+            if bench_file.exists():
+                self._send(bench_file.read_bytes(),
+                           "application/json; charset=utf-8")
+            else:
+                import benchmark
+                self._json(benchmark.run())
         elif self.path == "/api/verify":
             self._json(APP.verify_chain())
         elif self.path == "/api/report":
@@ -55,19 +63,31 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path == "/api/session":
                 learner = str(payload.get("learner", "Mia"))[:40]
-                answer = payload.get("answer", "causes")
+                concept = payload.get("concept", CONCEPT)
+                if concept not in CONCEPTS:
+                    return self._json({"error": "bad concept"}, 400)
+                default_answer = next(iter(CONCEPTS[concept]["answers"]))
+                answer = payload.get("answer", default_answer)
                 feedback = payload.get("feedback", "still_confused")
-                if answer not in ("causes", "confounder"):
+                if answer not in CONCEPTS[concept]["answers"]:
                     return self._json({"error": "bad answer"}, 400)
                 if feedback not in ("still_confused", "understood"):
                     return self._json({"error": "bad feedback"}, 400)
-                self._json(APP.run_session(learner, answer, feedback))
+                self._json(APP.run_session(learner, answer, feedback, concept))
             elif self.path == "/api/promote":
                 if payload.get("consent") is not True:
                     return self._json(
                         {"error": "learner consent is required"}, 400)
+                concept = payload.get("concept")
+                if concept is not None and concept not in CONCEPTS:
+                    return self._json({"error": "bad concept"}, 400)
                 self._json(APP.promote_pattern(
-                    str(payload.get("learner", "Mia"))[:40]))
+                    str(payload.get("learner", "Mia"))[:40], concept))
+            elif self.path == "/api/cohort":
+                # Live, deterministic 12-learner simulation in a temp
+                # datapack; never touches the demo memory above.
+                import benchmark
+                self._json(benchmark.run())
             elif self.path == "/api/artifact":
                 where = APP.memory.put_artifact(
                     "studytrace-report.md", APP.report_markdown())

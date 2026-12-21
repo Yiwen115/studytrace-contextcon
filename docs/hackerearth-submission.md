@@ -27,6 +27,15 @@ decided, why, and which alternative was rejected — verifiable in the app
 and stored back into Meko as conversations with reasoning and plan, plus
 a versioned report artifact.
 
+The demo covers two misconceptions (correlation vs causation; "heavier
+objects fall faster"), with memory scoped per concept. The UI visualises
+the whole loop: an animated agent activity feed, a memory graph
+(learners → misconception → strategies → collective memory), mastery
+bars, a live token-efficiency chart, the hash-chained trace timeline,
+private vs shared memory panels, a teacher dashboard aggregating cohort
+teaching evidence (no learner names), and a one-click live re-run of the
+12-learner cohort benchmark.
+
 Measured on a reproducible synthetic benchmark (12 learners, max 3
 sessions each): the no-memory tutor gets 4/12 learners to understanding
 in 28 sessions with 16 repeated failed hints; StudyTrace gets 12/12 in
@@ -37,5 +46,5 @@ prompt-stuffing the full history in the final session.
 (context_search, memory_add/search/promote, conversation traces,
 knowledge base, artifact_put), YugabyteDB-backed datapack.
 
-**Links to fill at submission:** demo video (<5 min), GitHub repo,
+**Links to fill at submission:** demo video (<5 min), GitHub repo: https://github.com/Yiwen115/studytrace-contextcon,
 docs/BENCHMARK.md.

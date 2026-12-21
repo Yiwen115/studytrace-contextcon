@@ -18,7 +18,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from studytrace import LocalMemory, StudyTrace
+from studytrace import CONCEPT, LocalMemory, StudyTrace
 
 ROOT = Path(__file__).resolve().parent.parent
 LEARNERS = ([f"learner-{i:02d}" for i in range(12)],
@@ -29,6 +29,7 @@ def run() -> dict:
     names, effective = LEARNERS
     # Baseline: no memory, always the same hint.
     base_sessions = base_repeats = base_success = 0
+    base_detail = []
     for eff in effective:
         tried = []
         for _ in range(3):
@@ -39,11 +40,14 @@ def run() -> dict:
             if eff == "analogy":
                 base_success += 1
                 break
+        base_detail.append({"effective_strategy": eff,
+                            "understood": eff == "analogy"})
     # StudyTrace arm.
     with tempfile.TemporaryDirectory() as tmp:
         app = StudyTrace(LocalMemory(Path(tmp) / "m.json"))
         st_sessions = st_repeats = st_success = 0
         last_metrics = {}
+        st_detail = []
         for name, eff in zip(names, effective):
             tried = []
             for _ in range(3):
@@ -53,8 +57,8 @@ def run() -> dict:
                 # so instead infer from memory state the same way the tutor
                 # does, then run once with the true feedback.
                 failed = {r["strategy"] for r in
-                          app._learner_memories(name, "strategy_failed")}
-                shared_failed = {r["strategy"] for r in app._shared_patterns()
+                          app._learner_memories(name, "strategy_failed", CONCEPT)}
+                shared_failed = {r["strategy"] for r in app._shared_patterns(CONCEPT)
                                  if r.get("outcome") == "failed"}
                 order = ["analogy", "visual_counterexample", "socratic"]
                 strategy = next((s for s in order
@@ -70,7 +74,11 @@ def run() -> dict:
                 if feedback == "understood":
                     st_success += 1
                     break
-            app.promote_pattern(name)
+            st_detail.append({"learner": name, "effective_strategy": eff,
+                              "sessions": len(tried),
+                              "strategies_tried": tried,
+                              "understood": feedback == "understood"})
+            app.promote_pattern(name, CONCEPT)
         chain = app.verify_chain()
     return {
         "learners": 12, "max_sessions_each": 3,
@@ -84,6 +92,8 @@ def run() -> dict:
                            last_metrics.get("token_savings_pct"),
                        "trace_chain_valid": chain["valid"],
                        "traces": chain["traces"]},
+        "learner_detail": {"no_memory_tutor": base_detail,
+                           "studytrace": st_detail},
     }
 
 

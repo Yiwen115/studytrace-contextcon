@@ -13,5 +13,169 @@
     "token_savings_pct_last_session": 72,
     "trace_chain_valid": true,
     "traces": 42
+  },
+  "learner_detail": {
+    "no_memory_tutor": [
+      {
+        "effective_strategy": "analogy",
+        "understood": true
+      },
+      {
+        "effective_strategy": "analogy",
+        "understood": true
+      },
+      {
+        "effective_strategy": "analogy",
+        "understood": true
+      },
+      {
+        "effective_strategy": "analogy",
+        "understood": true
+      },
+      {
+        "effective_strategy": "visual_counterexample",
+        "understood": false
+      },
+      {
+        "effective_strategy": "visual_counterexample",
+        "understood": false
+      },
+      {
+        "effective_strategy": "visual_counterexample",
+        "understood": false
+      },
+      {
+        "effective_strategy": "visual_counterexample",
+        "understood": false
+      },
+      {
+        "effective_strategy": "visual_counterexample",
+        "understood": false
+      },
+      {
+        "effective_strategy": "socratic",
+        "understood": false
+      },
+      {
+        "effective_strategy": "socratic",
+        "understood": false
+      },
+      {
+        "effective_strategy": "socratic",
+        "understood": false
+      }
+    ],
+    "studytrace": [
+      {
+        "learner": "learner-00",
+        "effective_strategy": "analogy",
+        "sessions": 1,
+        "strategies_tried": [
+          "analogy"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-01",
+        "effective_strategy": "analogy",
+        "sessions": 1,
+        "strategies_tried": [
+          "analogy"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-02",
+        "effective_strategy": "analogy",
+        "sessions": 1,
+        "strategies_tried": [
+          "analogy"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-03",
+        "effective_strategy": "analogy",
+        "sessions": 1,
+        "strategies_tried": [
+          "analogy"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-04",
+        "effective_strategy": "visual_counterexample",
+        "sessions": 2,
+        "strategies_tried": [
+          "analogy",
+          "visual_counterexample"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-05",
+        "effective_strategy": "visual_counterexample",
+        "sessions": 1,
+        "strategies_tried": [
+          "visual_counterexample"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-06",
+        "effective_strategy": "visual_counterexample",
+        "sessions": 1,
+        "strategies_tried": [
+          "visual_counterexample"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-07",
+        "effective_strategy": "visual_counterexample",
+        "sessions": 1,
+        "strategies_tried": [
+          "visual_counterexample"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-08",
+        "effective_strategy": "visual_counterexample",
+        "sessions": 1,
+        "strategies_tried": [
+          "visual_counterexample"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-09",
+        "effective_strategy": "socratic",
+        "sessions": 2,
+        "strategies_tried": [
+          "visual_counterexample",
+          "socratic"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-10",
+        "effective_strategy": "socratic",
+        "sessions": 1,
+        "strategies_tried": [
+          "socratic"
+        ],
+        "understood": true
+      },
+      {
+        "learner": "learner-11",
+        "effective_strategy": "socratic",
+        "sessions": 1,
+        "strategies_tried": [
+          "socratic"
+        ],
+        "understood": true
+      }
+    ]
   }
 }

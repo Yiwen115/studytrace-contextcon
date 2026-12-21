@@ -5,37 +5,94 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudyTrace — agents that remember how you learn</title>
 <style>
-  :root{--bg:#0f1420;--card:#1a2233;--line:#2b3852;--text:#eef2fa;--muted:#9fb0cc;
-        --accent:#5eead4;--accent2:#fbbf24;--bad:#f87171;--good:#4ade80}
-  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
-    background:var(--bg);color:var(--text);line-height:1.55}
-  header{padding:28px 20px 8px;max-width:1080px;margin:auto}
-  h1{margin:0;font-size:30px} .sub{color:var(--muted);margin-top:6px;max-width:760px}
+  :root{--bg:#0c0f14;--panel:#12161f;--panel2:#171c28;--line:#262e3f;
+        --text:#eef1f6;--muted:#97a3b8;--accent:#2dd4bf;--bad:#f87171;--good:#4ade80}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.55;
+       font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+  header{max-width:1120px;margin:auto;padding:44px 20px 10px}
+  .kicker{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--accent);font-weight:700}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;
+     font-size:clamp(34px,6vw,56px);line-height:1.05;margin:10px 0 12px}
+  h1 em{color:var(--accent)}
+  .sub{color:var(--muted);max-width:780px;font-size:17px;margin:0}
   .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;
-    padding:2px 10px;font-size:13px;color:var(--accent);margin-top:10px}
-  main{max-width:1080px;margin:auto;padding:16px 20px 40px;display:grid;gap:16px}
+         padding:3px 12px;font-size:13px;color:var(--accent);margin-top:16px}
+  main{max-width:1120px;margin:auto;padding:18px 20px 56px;display:grid;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+  .card h2{margin:0 0 4px;font-size:19px}
+  .card h3{margin:0 0 6px;font-size:16px}
+  .muted{color:var(--muted);font-size:14px}
   .agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-  .card h3{margin:0 0 6px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:14px}
-  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  button{background:var(--accent);color:#06251f;border:0;border-radius:10px;
-    padding:10px 14px;font-weight:650;cursor:pointer;font-size:15px}
+  .agents .num{font-family:Georgia,serif;font-size:30px;color:var(--accent);line-height:1}
+  .agents p{color:var(--muted);font-size:14px;margin:6px 0 0}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+  button{background:var(--accent);color:#04211c;border:0;border-radius:10px;
+         padding:10px 15px;font-weight:700;cursor:pointer;font-size:15px}
   button.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
   button:disabled{opacity:.45;cursor:wait}
-  select,input[type=text]{background:#0b101c;color:var(--text);border:1px solid var(--line);
-    border-radius:10px;padding:9px 10px;font-size:15px}
-  .hint{font-size:17px}.why{color:var(--accent2)}
-  .trace li{margin-bottom:10px}.muted{color:var(--muted);font-size:14px}
-  .mem{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:720px){.mem{grid-template-columns:1fr}}
+  select,input[type=text]{background:var(--panel2);color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px}
+  .question{font-family:Georgia,serif;font-size:20px;margin:10px 0 0}
+  /* activity feed */
+  .feed{display:grid;gap:0;margin-top:6px}
+  .feed .row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);
+             opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+  .feed .row.on{opacity:1;transform:none}
+  .feed .dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:6px;
+             background:var(--panel2);border:2px solid var(--line)}
+  .feed .row.on .dot{background:var(--accent);border-color:var(--accent)}
+  .feed .who{font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .feed .what{color:var(--muted);font-size:14px}
+  .hint{font-size:18px}.why{color:var(--accent)}
   .tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
-  .metrics{display:flex;flex-wrap:wrap;gap:18px}.metrics b{font-size:22px;color:var(--accent)}
-  .err{color:var(--bad)} code{background:#0b101c;padding:1px 6px;border-radius:6px}
+  /* mastery + bars */
+  .bar-row{display:grid;grid-template-columns:150px 1fr 52px;gap:12px;align-items:center;margin:8px 0;font-size:14px}
+  .bar{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .9s ease}
+  .bar i.bad{background:var(--bad)} .bar i.dim{background:#5b6a84}
+  /* trace timeline */
+  .timeline{margin:6px 0 0;padding:0;list-style:none}
+  .timeline li{position:relative;padding:0 0 18px 26px;border-left:1px solid var(--line);margin-left:6px}
+  .timeline li::before{content:"";position:absolute;left:-6px;top:5px;width:11px;height:11px;
+    border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+  .timeline .hash{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
+  .timeline .hash b{color:var(--accent);font-weight:600}
+  /* memory panels */
+  .mem{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:760px){.mem{grid-template-columns:1fr}.bar-row{grid-template-columns:110px 1fr 46px}}
+  .mem ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+  .mem li{margin-bottom:6px}
+  @keyframes flash{0%{background:rgba(45,212,191,.22)}100%{background:transparent}}
+  .flash{animation:flash 1.6s ease}
+  /* graph */
+  #graph{width:100%;height:auto;display:block}
+  #graph text{fill:var(--text);font-size:12px}
+  #graph .small{fill:var(--muted);font-size:10px}
+  #graph .edge{stroke:var(--line);stroke-width:1.5;fill:none}
+  #graph .edge.good{stroke:var(--good)} #graph .edge.bad{stroke:var(--bad)}
+  #graph .edge.shared{stroke:var(--accent);stroke-dasharray:5 5;animation:dash 1.2s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-20}}
+  /* benchmark */
+  .metrics{display:flex;flex-wrap:wrap;gap:26px;margin:10px 0}
+  .metrics b{font-family:Georgia,serif;font-weight:500;font-size:34px;color:var(--accent);display:block;line-height:1.1}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12px;color:var(--muted);
+        opacity:.25;transition:opacity .3s,border-color .3s,color .3s}
+  .chip.on{opacity:1;color:var(--text)}
+  .chip.ok{border-color:var(--good)} .chip.no{border-color:var(--bad)}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+  .err{color:var(--bad)} code{background:var(--panel2);padding:1px 6px;border-radius:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-  <h1>StudyTrace</h1>
+  <div class="kicker">ContextCon · Theme 07 — Show Your Work</div>
+  <h1>Agents that remember<br>how you <em>learn</em>.</h1>
   <p class="sub">Three learning agents share one governed memory. The tutor never
   repeats a hint that already failed, a new learner benefits from anonymised
   cohort patterns, and every decision can answer <em>“why did the agent do that?”</em></p>
@@ -43,21 +100,22 @@
 </header>
 <main>
   <section class="agents">
-    <div class="card"><h3>1 · Diagnostic Agent</h3>
-      <p>Detects the misconception behind a wrong answer and writes it to shared memory.</p></div>
-    <div class="card"><h3>2 · Tutor Agent</h3>
+    <div class="card"><div class="num">1</div><h3>Diagnostic Agent</h3>
+      <p>Detects the misconception behind a wrong answer and writes it to memory.</p></div>
+    <div class="card"><div class="num">2</div><h3>Tutor Agent</h3>
       <p>Retrieves what worked and what failed — for this learner and the cohort — before choosing a hint.</p></div>
-    <div class="card"><h3>3 · Planner Agent</h3>
+    <div class="card"><div class="num">3</div><h3>Planner Agent</h3>
       <p>Updates mastery from the recorded outcome and schedules spaced review.</p></div>
   </section>
 
   <section class="card">
-    <h3>Demo script</h3>
-    <p class="muted">Question: “Ice-cream sales and drowning incidents rise together.
-    Does ice cream cause drowning?” Run session 1 (analogy fails), session 2
-    (tutor remembers and switches strategy), promote the anonymised pattern,
-    then start a new learner who skips the failed hint on day one.</p>
-    <div class="controls" style="margin-top:12px">
+    <h2>Run the demo</h2>
+    <p class="question" id="question">…</p>
+    <p class="muted">Session 1: the analogy hint fails — and the failure is remembered.
+    Session 2: the tutor retrieves it and switches strategy. Then promote the
+    anonymised pattern and start a new learner who skips the dead end on day one.</p>
+    <div class="controls">
+      <label>Concept <select id="concept"></select></label>
       <label>Learner <input type="text" id="learner" value="Mia" size="10"></label>
       <button id="s1">Session 1 · still confused</button>
       <button id="s2">Session 2 · understood</button>
@@ -67,94 +125,345 @@
       <button id="reset" class="secondary">Reset</button>
     </div>
     <p id="status" class="muted"></p>
+    <div class="feed" id="feed"></div>
   </section>
 
   <section class="card" id="result" hidden>
     <h3 id="resultTitle"></h3>
     <p class="hint" id="hint"></p>
     <p class="why" id="why"></p>
-    <p class="muted" id="mastery"></p>
+    <p class="muted" id="masteryLine"></p>
   </section>
 
   <section class="card">
-    <h3>Decision trace — show your work</h3>
+    <h2>Memory graph</h2>
+    <p class="muted">Learners → misconception → teaching strategies → collective memory.
+    Green: worked. Red: failed. Dashed: anonymised pattern promoted with consent.</p>
+    <svg id="graph" viewBox="0 0 980 340" role="img" aria-label="Memory graph"></svg>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Mastery by learner</h2>
+      <div id="masteryBars"><p class="muted">Run a session to see mastery move.</p></div>
+    </section>
+    <section class="card">
+      <h2>Token efficiency</h2>
+      <p class="muted">Measured locally on the last session: stuffing all history
+      into the prompt vs sending only the retrieved memory slice.</p>
+      <div id="tokenChart"><p class="muted">Run a session to measure.</p></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Decision trace — show your work</h2>
     <p class="muted" id="chain"></p>
-    <ol class="trace" id="trace"><li class="muted">Run a session to see each agent’s reasoning.</li></ol>
-  </section>
-
-  <section class="card">
-    <h3>Token efficiency (measured locally)</h3>
-    <div class="metrics">
-      <div><b id="mBase">–</b><div class="muted">tokens if all history is stuffed into the prompt</div></div>
-      <div><b id="mSlice">–</b><div class="muted">tokens in the retrieved memory slice</div></div>
-      <div><b id="mSave">–</b><div class="muted">fewer tokens sent</div></div>
-      <div><b>12/12 vs 4/12</b><div class="muted">learners who understood, StudyTrace vs no-memory tutor (benchmark, 0 repeated failed hints vs 16)</div></div>
-    </div>
+    <ol class="timeline" id="trace"><li class="muted">Run a session to see each agent’s reasoning.</li></ol>
   </section>
 
   <section class="mem">
-    <div class="card"><h3>Private learner memory</h3><ul id="privateMem"></ul></div>
-    <div class="card"><h3>Shared cohort memory</h3><ul id="sharedMem"></ul></div>
+    <div class="card"><h3>Private learner memory</h3>
+      <p class="muted">Never leaves the learner. Names live only here.</p>
+      <ul id="privateMem"></ul></div>
+    <div class="card" id="sharedCard"><h3>Shared cohort memory</h3>
+      <p class="muted">Consent-gated, anonymised: concept + strategy + outcome only.</p>
+      <ul id="sharedMem"></ul></div>
+  </section>
+
+  <section class="card">
+    <h2>Teacher dashboard — cohort patterns</h2>
+    <p class="muted">Teaching evidence aggregated over the same datapack. No learner names.</p>
+    <div id="teacher"><p class="muted">No evidence yet — run a session.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Benchmark — memory vs no memory</h2>
+    <p class="muted">12 synthetic learners, max 3 sessions each, deterministic and
+    reproducible (<code>python3 app/benchmark.py</code>). It proves the memory loop
+    changes behaviour; it is not a claim about real-world learning gains.</p>
+    <div class="metrics">
+      <div><b><span class="count" data-to="12">0</span>/12 vs 4/12</b>
+        <span class="muted">learners who understood</span></div>
+      <div><b><span class="count" data-to="0">0</span> vs 16</b>
+        <span class="muted">repeated failed hints</span></div>
+      <div><b><span class="count" data-to="14">0</span> vs 28</b>
+        <span class="muted">total sessions</span></div>
+      <div><b>−<span class="count" data-to="72">0</span>%</b>
+        <span class="muted">context tokens, final session</span></div>
+    </div>
+    <div id="benchBars"></div>
+    <div class="controls">
+      <button id="cohort">Run 12-learner cohort live</button>
+      <span class="muted" id="cohortStatus"></span>
+    </div>
+    <div class="chips" id="cohortChips"></div>
+    <div id="cohortBars"></div>
   </section>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-async function post(path, body={}) {
-  const r = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
-                               body: JSON.stringify(body)});
+const esc = s => String(s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let CONCEPTS = [], lastMetrics = null, state = null;
+
+async function post(path, body = {}) {
+  const r = await fetch(path, {method: 'POST',
+    headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || r.status);
   return data;
 }
-async function refresh() {
-  const s = await (await fetch('/api/state')).json();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function barRow(label, pct, value, cls = '') {
+  return `<div class="bar-row"><span>${esc(label)}</span>
+    <div class="bar"><i class="${cls}" data-w="${Math.max(0, Math.min(100, pct))}"></i></div>
+    <span>${esc(value)}</span></div>`;
+}
+function animateBars(root) {
+  requestAnimationFrame(() => root.querySelectorAll('.bar i').forEach(
+    el => el.style.width = el.dataset.w + '%'));
+}
+function countUp(el) {
+  const to = +el.dataset.to, t0 = performance.now();
+  (function tick(t) {
+    const p = Math.min(1, (t - t0) / 900);
+    el.textContent = Math.round(to * p);
+    if (p < 1) requestAnimationFrame(tick);
+  })(t0);
+}
+
+/* ---------- memory graph ---------- */
+function drawGraph(s) {
+  const learners = [...new Set(s.memories.filter(m => m.learner).map(m => m.learner))];
+  const concepts = s.concepts;
+  const strategies = ['analogy', 'visual_counterexample', 'socratic'];
+  const labels = {analogy: 'Analogy', visual_counterexample: 'Visual counterexample',
+                  socratic: 'Socratic'};
+  const outcome = {};   // concept|strategy -> failed/effective/shared
+  for (const m of s.memories) {
+    if (!m.strategy) continue;
+    const k = (m.concept || concepts[0].id) + '|' + m.strategy;
+    if (m.kind === 'shared_pattern') outcome[k] = 'shared';
+    else if (m.kind === 'strategy_effective' && outcome[k] !== 'shared') outcome[k] = 'good';
+    else if (m.kind === 'strategy_failed' && !outcome[k]) outcome[k] = 'bad';
+  }
+  const colX = [110, 390, 670, 890];
+  const yFor = (i, n) => n <= 1 ? 170 : 50 + i * (240 / (n - 1));
+  const node = (x, y, title, sub, accent) =>
+    `<g><circle cx="${x}" cy="${y}" r="26" fill="#171c28"
+       stroke="${accent ? '#2dd4bf' : '#262e3f'}" stroke-width="2"/>
+     <text x="${x}" y="${y + 46}" text-anchor="middle">${esc(title)}</text>
+     ${sub ? `<text class="small" x="${x}" y="${y + 61}" text-anchor="middle">${esc(sub)}</text>` : ''}</g>`;
+  let edges = '', nodes = '';
+  const learnerY = {}, conceptY = {}, stratY = {};
+  learners.forEach((l, i) => learnerY[l] = yFor(i, learners.length));
+  concepts.forEach((c, i) => conceptY[c.id] = yFor(i, concepts.length));
+  strategies.forEach((st, i) => stratY[st] = yFor(i, strategies.length));
+  const seen = new Set();
+  for (const m of s.memories) {
+    if (m.learner && m.concept && learnerY[m.learner] !== undefined) {
+      const k = m.learner + '>' + m.concept;
+      if (!seen.has(k)) { seen.add(k);
+        edges += `<path class="edge" d="M${colX[0] + 26},${learnerY[m.learner]} C${colX[0] + 120},${learnerY[m.learner]} ${colX[1] - 120},${conceptY[m.concept]} ${colX[1] - 26},${conceptY[m.concept]}"/>`; }
+    }
+  }
+  for (const c of concepts) for (const st of strategies) {
+    const o = outcome[c.id + '|' + st];
+    if (!o) continue;
+    const cls = o === 'shared' ? 'edge shared' : 'edge ' + o;
+    edges += `<path class="${cls}" d="M${colX[1] + 26},${conceptY[c.id]} C${colX[1] + 120},${conceptY[c.id]} ${colX[2] - 120},${stratY[st]} ${colX[2] - 26},${stratY[st]}"/>`;
+    if (o === 'shared')
+      edges += `<path class="edge shared" d="M${colX[2] + 26},${stratY[st]} C${colX[2] + 90},${stratY[st]} ${colX[3] - 90},170 ${colX[3] - 26},170"/>`;
+  }
+  learners.forEach(l => nodes += node(colX[0], learnerY[l], l, 'learner'));
+  concepts.forEach(c => nodes += node(colX[1], conceptY[c.id],
+    c.label.length > 26 ? c.label.slice(0, 25) + '…' : c.label, c.misconception));
+  strategies.forEach(st => nodes += node(colX[2], stratY[st], labels[st], 'strategy'));
+  const sharedCount = s.memories.filter(m => m.visibility === 'shared').length;
+  nodes += node(colX[3], 170, 'Collective memory',
+    sharedCount + ' anonymised pattern' + (sharedCount === 1 ? '' : 's'), sharedCount > 0);
+  $('graph').innerHTML = edges + nodes +
+    (learners.length ? '' : `<text x="490" y="320" text-anchor="middle" class="small">Run a session — learners, strategies and promotions will appear here.</text>`);
+}
+
+/* ---------- render state ---------- */
+function render(s) {
+  state = s;
   $('backend').textContent = 'memory backend: ' + s.backend;
   const priv = s.memories.filter(m => m.visibility === 'private');
   const shared = s.memories.filter(m => m.visibility === 'shared');
   $('privateMem').innerHTML = priv.map(m =>
-    `<li><span class="tag">${m.agent}</span> ${m.text}</li>`).join('') || '<li class="muted">Empty</li>';
+    `<li><span class="tag">${esc(m.agent)}</span> ${esc(m.text)}</li>`).join('')
+    || '<li class="muted">Empty</li>';
   $('sharedMem').innerHTML = shared.map(m =>
-    `<li><span class="tag">anonymised</span> ${m.text}</li>`).join('') || '<li class="muted">Nothing promoted yet</li>';
+    `<li><span class="tag">anonymised</span> ${esc(m.text)}</li>`).join('')
+    || '<li class="muted">Nothing promoted yet</li>';
   $('chain').textContent = s.chain && s.chain.traces
-    ? `Hash-chained trace ledger: valid=${s.chain.valid} · ${s.chain.traces} traces · head ${s.chain.head}` : '';
+    ? `Hash-chained trace ledger: valid=${s.chain.valid} · ${s.chain.traces} traces · head ${s.chain.head} · verify at /api/verify`
+    : 'Hash-chained trace ledger: empty.';
   if (s.traces.length) $('trace').innerHTML = s.traces.map(t =>
-    `<li><b>${t.agent}</b> — ${t.decision}<br><span class="muted">Why: ${t.why}
-     · memories used: ${t.retrieved_memory_ids.join(', ') || 'none'}
-     · rejected: ${t.rejected_alternative}</span></li>`).join('');
+    `<li><b>${esc(t.agent)}</b> — ${esc(t.decision)}<br>
+     <span class="muted">Why: ${esc(t.why)} · memories used:
+     ${esc(t.retrieved_memory_ids.join(', ') || 'none')} · rejected:
+     ${esc(t.rejected_alternative)}</span><br>
+     <span class="hash">${esc(String(t.prev_hash).slice(0, 10))} → <b>${esc(t.hash.slice(0, 10))}</b></span></li>`).join('');
+  // mastery bars
+  const rows = [];
+  for (const [learner, per] of Object.entries(s.mastery))
+    for (const [cid, score] of Object.entries(per)) {
+      const c = s.concepts.find(x => x.id === cid);
+      rows.push(barRow(`${learner} · ${c ? c.label : cid}`,
+        score * 100, Math.round(score * 100) + '%'));
+    }
+  $('masteryBars').innerHTML = rows.join('')
+    || '<p class="muted">Run a session to see mastery move.</p>';
+  animateBars($('masteryBars'));
+  // teacher dashboard
+  const trows = s.cohort.filter(r => r.failed_count || r.effective_count || r.shared_patterns);
+  $('teacher').innerHTML = trows.length
+    ? `<table><tr><th>Concept</th><th>Misconception</th><th>Strategy that failed</th>
+       <th>Strategy that worked</th><th>Learners helped</th><th>Shared patterns</th></tr>` +
+      trows.map(r => `<tr><td>${esc(r.concept_label)}</td><td>${esc(r.misconception)}</td>
+        <td>${esc(r.failed_strategy || '—')} (${r.failed_count})</td>
+        <td>${esc(r.effective_strategy || '—')} (${r.effective_count})</td>
+        <td>${r.learners_helped}</td><td>${r.shared_patterns}</td></tr>`).join('') + '</table>'
+    : '<p class="muted">No evidence yet — run a session.</p>';
+  drawGraph(s);
+  if (lastMetrics) {
+    const m = lastMetrics, max = Math.max(m.history_tokens_if_stuffed, 1);
+    $('tokenChart').innerHTML =
+      barRow('All history stuffed', 100, m.history_tokens_if_stuffed, 'dim') +
+      barRow('Retrieved slice', 100 * m.retrieved_slice_tokens / max,
+             m.retrieved_slice_tokens) +
+      `<p class="muted"><b style="color:var(--accent)">${m.token_savings_pct}% fewer tokens</b>
+       sent · ${m.memories_total} memories in the datapack</p>`;
+    animateBars($('tokenChart'));
+  }
 }
+async function refresh() { render(await (await fetch('/api/state')).json()); }
+
+/* ---------- session flow with animated agent feed ---------- */
 async function run(learner, feedback) {
+  const concept = $('concept').value;
+  const spec = CONCEPTS.find(c => c.id === concept);
   $('status').textContent = 'Agents working…';
+  document.querySelectorAll('button').forEach(b => b.disabled = true);
   try {
-    const r = await post('/api/session', {learner, answer:'causes', feedback});
+    const r = await post('/api/session',
+      {learner, concept, answer: spec.answers[0], feedback});
+    lastMetrics = r.metrics;
+    const feedRows = [
+      ['Diagnostic Agent', r.steps[0].decision + ' — ' + r.steps[0].why],
+      ['Tutor Agent · retrieve', r.steps[1].retrieved_memory_ids.length
+        ? `Retrieved ${r.steps[1].retrieved_memory_ids.length} memories before teaching`
+        : 'No memories yet for this learner or cohort'],
+      ['Tutor Agent · decide', r.steps[1].decision + ' — ' + r.steps[1].why],
+      ['Planner Agent', r.steps[2].decision],
+    ];
+    $('feed').innerHTML = feedRows.map(([who, what]) =>
+      `<div class="row"><span class="dot"></span><div>
+       <div class="who">${esc(who)}</div><div class="what">${esc(what)}</div>
+       </div></div>`).join('');
+    for (const row of $('feed').children) { row.classList.add('on'); await sleep(520); }
     $('result').hidden = false;
-    $('resultTitle').textContent = `${learner} · Tutor strategy: ${r.strategy_label}`;
+    $('resultTitle').textContent =
+      `${learner} · ${r.concept_label} · Tutor strategy: ${r.strategy_label}`;
     $('hint').textContent = r.hint;
     $('why').textContent = 'Why this hint? ' + r.steps[1].why;
-    $('mastery').textContent = `Mastery now ${Math.round(r.mastery*100)}% · next review ${r.review_date}`;
-    $('mBase').textContent = r.metrics.history_tokens_if_stuffed;
-    $('mSlice').textContent = r.metrics.retrieved_slice_tokens;
-    $('mSave').textContent = r.metrics.token_savings_pct + '%';
+    $('masteryLine').textContent =
+      `Mastery now ${Math.round(r.mastery * 100)}% · next review ${r.review_date}` +
+      (r.understood ? ' · understood ✓' : ' · still confused — failure remembered');
     $('status').textContent = 'Done. Every step above is in the decision trace.';
-  } catch (e) { $('status').innerHTML = '<span class="err">' + e.message + '</span>'; }
+  } catch (e) {
+    $('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+  }
+  document.querySelectorAll('button').forEach(b => b.disabled = false);
   refresh();
 }
+
 $('s1').onclick = () => run($('learner').value || 'Mia', 'still_confused');
 $('s2').onclick = () => run($('learner').value || 'Mia', 'understood');
 $('newlearner').onclick = () => { $('learner').value = 'Leo'; run('Leo', 'understood'); };
 $('promote').onclick = async () => {
   try {
-    const r = await post('/api/promote', {learner: $('learner').value || 'Mia', consent: true});
-    $('status').textContent = `Promoted ${r.promoted} anonymised pattern(s) to shared memory. No learner name was stored.`;
-  } catch (e) { $('status').innerHTML = '<span class="err">' + e.message + '</span>'; }
-  refresh();
+    const r = await post('/api/promote',
+      {learner: $('learner').value || 'Mia', concept: $('concept').value, consent: true});
+    $('status').textContent =
+      `Promoted ${r.promoted} anonymised pattern(s) to shared memory. No learner name was stored.`;
+    await refresh();
+    $('sharedCard').classList.remove('flash');
+    void $('sharedCard').offsetWidth;
+    $('sharedCard').classList.add('flash');
+  } catch (e) { $('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
 };
 $('artifact').onclick = async () => {
   try { const r = await post('/api/artifact');
         $('status').textContent = 'Report saved: ' + r.stored; }
-  catch (e) { $('status').innerHTML = '<span class="err">' + e.message + '</span>'; }
+  catch (e) { $('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
 };
 $('reset').onclick = async () => { await post('/api/reset'); location.reload(); };
-refresh();
+$('concept').onchange = () => {
+  const spec = CONCEPTS.find(c => c.id === $('concept').value);
+  if (spec) $('question').textContent = '“' + spec.question + '”';
+};
+
+/* ---------- benchmark + live cohort ---------- */
+function benchBars(el, b, s) {
+  el.innerHTML =
+    barRow('Understood — StudyTrace', 100 * parseInt(s.success) / 12, s.success) +
+    barRow('Understood — no memory', 100 * parseInt(b.success) / 12, b.success, 'dim') +
+    barRow('Repeated failed hints — StudyTrace', 100 * s.repeated_failed_hints / 16,
+           s.repeated_failed_hints) +
+    barRow('Repeated failed hints — no memory', 100 * b.repeated_failed_hints / 16,
+           b.repeated_failed_hints, 'bad') +
+    barRow('Total sessions — StudyTrace', 100 * s.total_sessions / 28, s.total_sessions) +
+    barRow('Total sessions — no memory', 100 * b.total_sessions / 28, b.total_sessions, 'dim');
+  animateBars(el);
+}
+async function loadBenchmark() {
+  try {
+    const d = await (await fetch('/api/benchmark')).json();
+    benchBars($('benchBars'), d.no_memory_tutor, d.studytrace);
+    document.querySelectorAll('.count').forEach(countUp);
+  } catch (e) { /* benchmark panel is decorative if endpoint fails */ }
+}
+$('cohort').onclick = async () => {
+  $('cohort').disabled = true;
+  $('cohortStatus').textContent = 'Simulating 12 learners against both tutors…';
+  try {
+    const d = await post('/api/cohort');
+    const detail = d.learner_detail.studytrace;
+    $('cohortChips').innerHTML = detail.map(l =>
+      `<span class="chip ${l.understood ? 'ok' : 'no'}">${esc(l.learner)} ·
+       ${l.sessions} session${l.sessions === 1 ? '' : 's'} ·
+       ${l.understood ? 'understood ✓' : 'stuck ✗'}</span>`).join('');
+    for (const chip of $('cohortChips').children) {
+      chip.classList.add('on'); await sleep(160);
+    }
+    benchBars($('cohortBars'), d.no_memory_tutor, d.studytrace);
+    $('cohortStatus').textContent =
+      `Live result: StudyTrace ${d.studytrace.success} in ${d.studytrace.total_sessions} sessions, ` +
+      `${d.studytrace.repeated_failed_hints} repeated failed hints · ` +
+      `no-memory ${d.no_memory_tutor.success} in ${d.no_memory_tutor.total_sessions} sessions, ` +
+      `${d.no_memory_tutor.repeated_failed_hints} repeats · ` +
+      `trace chain valid=${d.studytrace.trace_chain_valid} (${d.studytrace.traces} traces)`;
+  } catch (e) {
+    $('cohortStatus').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+  }
+  $('cohort').disabled = false;
+};
+
+/* ---------- init ---------- */
+(async () => {
+  const s = await (await fetch('/api/state')).json();
+  CONCEPTS = s.concepts;
+  $('concept').innerHTML = CONCEPTS.map(c =>
+    `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('');
+  $('concept').onchange();
+  render(s);
+  loadBenchmark();
+})();
 </script>
 </body>
 </html>

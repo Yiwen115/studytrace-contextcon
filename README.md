@@ -34,11 +34,51 @@ The demo loop, in under a minute:
 4. **Leo, day one** — a brand-new learner skips the failed analogy entirely,
    because the cohort already learned that lesson.
 
+A second misconception ships in the same loop — *"heavier objects fall
+faster"* (analogy / Apollo hammer-and-feather counterexample / Galileo's
+tied-balls paradox) — selectable in the UI. Memory, mastery and shared
+patterns are scoped per concept, so evidence never leaks across topics.
+
 Every step lands in a **decision trace**: what was retrieved, what was
 decided, why, and which alternative was rejected. Traces are hash-chained
 (each trace commits to the previous one), so the audit log is
 tamper-evident and verifiable at `/api/verify`. Anyone can answer
 "why did the agent do that?" in under two minutes.
+
+## What the demo UI shows
+Zero-dependency, offline-capable, no CDNs or web fonts:
+
+- **Animated agent activity feed** — Diagnostic → Tutor retrieve → decide →
+  Planner, revealed step by step as a session runs.
+- **Memory graph** (SVG) — learners → misconception → strategies →
+  collective memory; green = worked, red = failed, dashed = anonymised
+  pattern promoted with consent.
+- **Mastery bars** per learner and concept, and a **token chart**
+  (all-history prompt-stuffing vs the retrieved slice, measured live).
+- **Decision-trace timeline** with hash-chain links (`prev → hash`),
+  verifiable at `/api/verify`.
+- **Private vs shared memory panels** — names exist only on the private side.
+- **Teacher dashboard** — cohort patterns per concept: which strategy
+  failed, which worked, how many learners were helped, how many patterns
+  were shared. No learner names.
+- **Live cohort simulation** — one click re-runs the 12-learner benchmark
+  against both tutors and animates the result learner by learner
+  (`POST /api/cohort`, deterministic, runs in a throwaway datapack so it
+  never touches demo memory).
+
+## Architecture
+```
+Browser UI (app/index.html, vanilla JS + SVG)
+   │  /api/session /api/promote /api/state /api/verify
+   │  /api/benchmark /api/cohort /api/report /api/artifact
+Demo server (app/server.py, stdlib http.server)
+   │
+StudyTrace core (app/studytrace.py)
+   ├─ Diagnostic / Tutor / Planner agents
+   ├─ hash-chained decision traces
+   └─ memory backend ── MekoMemory (Meko Cloud over MCP)  [submission mode]
+                      └ LocalMemory (JSON file)           [offline judging]
+```
 
 ## Measured proof (synthetic, reproducible)
 `python3 app/benchmark.py` — 12 synthetic learners, max 3 sessions each:
@@ -103,9 +143,9 @@ both.
 - **Auditability:** teachers see the trace, not a black box.
 
 ## Roadmap
-More concepts and misconception maps, teacher dashboard over the same
-datapack, self-learning replay (`selflearning_verify`) to prove retrieval
-improves as patterns accumulate, and LMS export of the report artifact.
+More concepts and misconception maps, self-learning replay
+(`selflearning_verify`) to prove retrieval improves as patterns
+accumulate, and LMS export of the report artifact.
 
 ## License
 MIT.
