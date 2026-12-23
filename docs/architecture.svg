@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="430" viewBox="0 0 980 430" font-family="system-ui,sans-serif">
+<rect width="980" height="430" fill="#0c0f14"/>
+<text x="40" y="48" fill="#eef1f6" font-size="26" font-family="Georgia,serif">StudyTrace architecture</text>
+<g font-size="15">
+<rect x="40" y="80" width="270" height="86" rx="12" fill="#12161f" stroke="#262e3f"/>
+<text x="60" y="112" fill="#2dd4bf" font-weight="bold">Browser UI</text>
+<text x="60" y="136" fill="#a8b4c8">typed answers · memory graph</text>
+<text x="60" y="156" fill="#a8b4c8">trace replay · teacher dashboard</text>
+<rect x="355" y="80" width="270" height="86" rx="12" fill="#12161f" stroke="#262e3f"/>
+<text x="375" y="112" fill="#2dd4bf" font-weight="bold">Demo server (stdlib)</text>
+<text x="375" y="136" fill="#a8b4c8">/api/session /api/replay</text>
+<text x="375" y="156" fill="#a8b4c8">/api/resume /api/export</text>
+<rect x="670" y="80" width="270" height="86" rx="12" fill="#12161f" stroke="#2dd4bf"/>
+<text x="690" y="112" fill="#2dd4bf" font-weight="bold">Optional LLM phrasing</text>
+<text x="690" y="136" fill="#a8b4c8">OpenAI-compatible · off by default</text>
+<text x="690" y="156" fill="#a8b4c8">auto-fallback to built-in hints</text>
+<rect x="190" y="215" width="600" height="86" rx="12" fill="#12161f" stroke="#262e3f"/>
+<text x="215" y="247" fill="#2dd4bf" font-weight="bold">StudyTrace core — Diagnostic · Tutor · Planner</text>
+<text x="215" y="271" fill="#a8b4c8">typed-answer classification · strategy choice from memory · mastery + spaced review</text>
+<text x="215" y="291" fill="#a8b4c8">hash-chained decision traces (retrieved · decided · why · rejected)</text>
+<rect x="40" y="345" width="440" height="64" rx="12" fill="#12161f" stroke="#2dd4bf"/>
+<text x="60" y="373" fill="#eef1f6" font-weight="bold">Meko Cloud datapack (submission mode)</text>
+<text x="60" y="395" fill="#a8b4c8">private memory → consent → collective memory · KB · artifacts</text>
+<rect x="500" y="345" width="440" height="64" rx="12" fill="#12161f" stroke="#262e3f"/>
+<text x="520" y="373" fill="#eef1f6" font-weight="bold">Local JSON memory (offline judging)</text>
+<text x="520" y="395" fill="#a8b4c8">same interface · zero setup · zero cost</text>
+</g>
+<g stroke="#2dd4bf" stroke-width="2" fill="none">
+<path d="M310 123 H355"/><path d="M490 166 V215"/><path d="M670 140 C600 190 560 200 540 215" stroke-dasharray="5 5"/>
+<path d="M380 301 V345"/><path d="M600 301 V345" stroke="#5b6a84"/>
+</g>
+</svg>

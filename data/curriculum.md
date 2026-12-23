@@ -28,3 +28,48 @@ Confounder: hot weather.
 Private learner memories are never shared. Only anonymised misconception
 patterns (concept + strategy + outcome, no learner identifier) may be
 promoted to collective memory, and only with learner consent.
+
+# Curriculum seed: heavier objects fall faster
+
+## Learning objective
+Learners can explain why, ignoring air resistance, objects fall at the same
+rate regardless of mass, and can name air resistance as the confounder.
+
+## Known misconception
+"Heavier things fall faster." Example: a bowling ball vs a tennis ball.
+Counterexample: Apollo 15 hammer-and-feather drop on the airless Moon.
+
+## Teaching strategies
+1. Analogy first (two parachutes, one vs two bricks).
+2. Visual counterexample (hammer and feather land in the same frame).
+3. Socratic questioning (Galileo's tied-balls paradox).
+
+# Curriculum seed: seasons and distance from the Sun
+
+## Learning objective
+Learners can explain seasons by axial tilt and sunlight angle, not distance.
+
+## Known misconception
+"Summer happens because Earth is closer to the Sun."
+Counterexample: Earth is closest to the Sun in early January (northern
+winter), and the hemispheres have opposite seasons at the same distance.
+
+## Teaching strategies
+1. Analogy first (tilted flashlight spreads the same light thinner).
+2. Visual counterexample (January perihelion + opposite hemispheres).
+3. Socratic questioning (both hemispheres would share summer if distance
+   were the cause; they never do).
+
+# Curriculum seed: comparing unit fractions
+
+## Learning objective
+Learners can compare unit fractions by reasoning about equal parts.
+
+## Known misconception
+"1/8 is bigger than 1/4 because 8 is bigger than 4."
+Counterexample: same-length bars, 1/4 shaded is twice 1/8; 1/4 = 2/8.
+
+## Teaching strategies
+1. Analogy first (one pizza shared by 4 vs 8 friends).
+2. Visual counterexample (bar model, 1/4 = 2/8).
+3. Socratic questioning (would 1/100 be bigger still?).

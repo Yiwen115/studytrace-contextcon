@@ -2,3 +2,5 @@
 data/memory.json
 __pycache__/
 *.pyc
+.video-build/
+demo-video.mp4

@@ -6,7 +6,7 @@
 <title>StudyTrace — agents that remember how you learn</title>
 <style>
   :root{--bg:#0c0f14;--panel:#12161f;--panel2:#171c28;--line:#262e3f;
-        --text:#eef1f6;--muted:#97a3b8;--accent:#2dd4bf;--bad:#f87171;--good:#4ade80}
+        --text:#eef1f6;--muted:#a8b4c8;--accent:#2dd4bf;--bad:#f87171;--good:#4ade80}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);line-height:1.55;
        font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -31,8 +31,22 @@
          padding:10px 15px;font-weight:700;cursor:pointer;font-size:15px}
   button.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
   button:disabled{opacity:.45;cursor:wait}
-  select,input[type=text]{background:var(--panel2);color:var(--text);
-    border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px}
+  select,input[type=text],textarea{background:var(--panel2);color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px;
+    font-family:inherit}
+  textarea{width:100%;min-height:64px;resize:vertical;margin-top:10px}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .examples button{font-size:13px;padding:6px 10px}
+  input[type=range]{accent-color:var(--accent);width:min(420px,100%)}
+  .tablewrap{overflow-x:auto}
+  @media(max-width:640px){
+    header{padding-top:28px}.controls>*{flex:1 1 100%}
+    .controls button,.controls select,.controls input{width:100%}
+    .bar-row{grid-template-columns:96px 1fr 44px}
+    .metrics b{font-size:26px}}
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}}
   .question{font-family:Georgia,serif;font-size:20px;margin:10px 0 0}
   /* activity feed */
   .feed{display:grid;gap:0;margin-top:6px}
@@ -97,6 +111,7 @@
   repeats a hint that already failed, a new learner benefits from anonymised
   cohort patterns, and every decision can answer <em>“why did the agent do that?”</em></p>
   <span class="badge" id="backend">memory backend: …</span>
+  <span class="badge" id="llmBadge">tutor phrasing: built-in (free)</span>
 </header>
 <main>
   <section class="agents">
@@ -114,23 +129,37 @@
     <p class="muted">Session 1: the analogy hint fails — and the failure is remembered.
     Session 2: the tutor retrieves it and switches strategy. Then promote the
     anonymised pattern and start a new learner who skips the dead end on day one.</p>
+    <label for="answerText"><b>Your answer, in your own words</b>
+      <span class="muted">(the Diagnostic Agent classifies what you type —
+      try a wrong answer first, then a right one)</span></label>
+    <textarea id="answerText" maxlength="500"
+      aria-label="Your answer in your own words"></textarea>
+    <div class="examples" id="examples" aria-label="Example answers"></div>
     <div class="controls">
-      <label>Concept <select id="concept"></select></label>
-      <label>Learner <input type="text" id="learner" value="Mia" size="10"></label>
+      <label>Concept <select id="concept" aria-label="Concept"></select></label>
+      <label>Learner <input type="text" id="learner" value="Mia" size="10" aria-label="Learner name"></label>
       <button id="s1">Session 1 · still confused</button>
       <button id="s2">Session 2 · understood</button>
       <button id="promote" class="secondary">Promote anonymised pattern (consent ✓)</button>
       <button id="newlearner" class="secondary">New learner: Leo</button>
       <button id="artifact" class="secondary">Save report artifact</button>
       <button id="reset" class="secondary">Reset</button>
+      <button id="resume" class="secondary">Resume learner (read-only)</button>
     </div>
-    <p id="status" class="muted"></p>
+    <p class="muted">Exports:
+      <a href="/api/report" style="color:var(--accent)">learning report (.md)</a> ·
+      <a href="/api/traces" style="color:var(--accent)">decision traces (.json)</a> ·
+      <a href="#" id="exportLearner" style="color:var(--accent)">this learner's data (.json)</a>
+    </p>
+    <p id="status" class="muted" role="status" aria-live="polite"></p>
     <div class="feed" id="feed"></div>
   </section>
 
   <section class="card" id="result" hidden>
     <h3 id="resultTitle"></h3>
+    <p class="muted" id="diagLine"></p>
     <p class="hint" id="hint"></p>
+    <p class="muted" id="hintSource"></p>
     <p class="why" id="why"></p>
     <p class="muted" id="masteryLine"></p>
   </section>
@@ -171,9 +200,30 @@
   </section>
 
   <section class="card">
+    <h2>Spaced-repetition queue</h2>
+    <p class="muted">The Planner Agent schedules each learner's next review
+    from the recorded outcome and mastery estimate — visible here, stored in
+    memory, and resumed automatically next session.</p>
+    <div id="reviewQueue"><p class="muted">Run a session to schedule a review.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>Replay the decision trace</h2>
+    <p class="muted">Drag to re-walk the audit log step by step: exactly what
+    each agent retrieved, decided and rejected, with the hash chain verified
+    up to that step.</p>
+    <div class="controls">
+      <input type="range" id="replayRange" min="0" max="0" value="0"
+             aria-label="Replay up to trace step">
+      <span class="muted" id="replayLabel">No traces yet</span>
+    </div>
+    <ol class="timeline" id="replayList"></ol>
+  </section>
+
+  <section class="card">
     <h2>Teacher dashboard — cohort patterns</h2>
     <p class="muted">Teaching evidence aggregated over the same datapack. No learner names.</p>
-    <div id="teacher"><p class="muted">No evidence yet — run a session.</p></div>
+    <div id="teacher" class="tablewrap"><p class="muted">No evidence yet — run a session.</p></div>
   </section>
 
   <section class="card">
@@ -188,7 +238,7 @@
         <span class="muted">repeated failed hints</span></div>
       <div><b><span class="count" data-to="14">0</span> vs 28</b>
         <span class="muted">total sessions</span></div>
-      <div><b>−<span class="count" data-to="72">0</span>%</b>
+      <div><b>−<span class="count" data-to="88">0</span>%</b>
         <span class="muted">context tokens, final session</span></div>
     </div>
     <div id="benchBars"></div>
@@ -291,6 +341,21 @@ function drawGraph(s) {
 function render(s) {
   state = s;
   $('backend').textContent = 'memory backend: ' + s.backend;
+  $('llmBadge').textContent = s.llm && s.llm.enabled
+    ? 'tutor phrasing: optional LLM (' + s.llm.model + ')'
+    : 'tutor phrasing: built-in (free, deterministic)';
+  const rq = s.review_queue || [];
+  $('reviewQueue').innerHTML = rq.length
+    ? '<div class="tablewrap"><table><tr><th>Learner</th><th>Concept</th>' +
+      '<th>Mastery</th><th>Interval</th><th>Next review</th></tr>' +
+      rq.map(q => `<tr><td>${esc(q.learner)}</td><td>${esc(q.concept_label)}</td>
+        <td>${q.mastery == null ? '—' : Math.round(q.mastery * 100) + '%'}</td>
+        <td>${q.interval_days ?? '—'} day(s)</td><td>${esc(q.review_date || '—')}</td></tr>`).join('') +
+      '</table></div>'
+    : '<p class="muted">Run a session to schedule a review.</p>';
+  const rr = $('replayRange');
+  rr.max = s.traces.length; rr.value = s.traces.length;
+  updateReplay();
   const priv = s.memories.filter(m => m.visibility === 'private');
   const shared = s.memories.filter(m => m.visibility === 'shared');
   $('privateMem').innerHTML = priv.map(m =>
@@ -350,8 +415,10 @@ async function run(learner, feedback) {
   $('status').textContent = 'Agents working…';
   document.querySelectorAll('button').forEach(b => b.disabled = true);
   try {
+    const freeText = $('answerText').value.trim();
     const r = await post('/api/session',
-      {learner, concept, answer: spec.answers[0], feedback});
+      {learner, concept, answer: spec.answers[0], feedback,
+       free_text: freeText || null});
     lastMetrics = r.metrics;
     const feedRows = [
       ['Diagnostic Agent', r.steps[0].decision + ' — ' + r.steps[0].why],
@@ -369,7 +436,14 @@ async function run(learner, feedback) {
     $('result').hidden = false;
     $('resultTitle').textContent =
       `${learner} · ${r.concept_label} · Tutor strategy: ${r.strategy_label}`;
+    $('diagLine').textContent = r.diagnosis
+      ? `Diagnostic Agent read your typed answer: classified ` +
+        `"${r.diagnosis.classification}" (${r.diagnosis.confidence} confidence` +
+        (r.diagnosis.matched_cues.length
+          ? `, cues matched: ${r.diagnosis.matched_cues.length}` : ', no cue matched') + ').'
+      : 'Diagnostic Agent used the demo answer choice (type your own above to be classified).';
     $('hint').textContent = r.hint;
+    $('hintSource').textContent = 'Hint source: ' + (r.hint_source || 'built-in');
     $('why').textContent = 'Why this hint? ' + r.steps[1].why;
     $('masteryLine').textContent =
       `Mastery now ${Math.round(r.mastery * 100)}% · next review ${r.review_date}` +
@@ -405,8 +479,51 @@ $('artifact').onclick = async () => {
 $('reset').onclick = async () => { await post('/api/reset'); location.reload(); };
 $('concept').onchange = () => {
   const spec = CONCEPTS.find(c => c.id === $('concept').value);
-  if (spec) $('question').textContent = '“' + spec.question + '”';
+  if (!spec) return;
+  $('question').textContent = '“' + spec.question + '”';
+  $('answerText').placeholder = 'Type your answer here… e.g. “' +
+    (spec.example_answers[0] || '') + '”';
+  $('examples').innerHTML = spec.example_answers.map((ex, i) =>
+    `<button type="button" class="secondary" data-ex="${i}">Try: ${esc(ex)}</button>`).join('');
+  $('examples').querySelectorAll('button').forEach(b =>
+    b.onclick = () => { $('answerText').value =
+      spec.example_answers[+b.dataset.ex]; $('answerText').focus(); });
 };
+$('exportLearner').onclick = e => {
+  e.preventDefault();
+  location.href = '/api/export?learner=' +
+    encodeURIComponent($('learner').value || 'Mia');
+};
+$('resume').onclick = async () => {
+  try {
+    const r = await (await fetch('/api/resume?learner=' +
+      encodeURIComponent($('learner').value || 'Mia') +
+      '&concept=' + encodeURIComponent($('concept').value))).json();
+    $('status').textContent = r.known_learner
+      ? `Resumed ${r.learner} from memory: mastery ` +
+        `${r.mastery == null ? '—' : Math.round(r.mastery * 100) + '%'}, ` +
+        `failed before: ${r.failed_strategies.join(', ') || 'none'}, ` +
+        `next strategy would be "${r.next_strategy_label}"` +
+        (r.review ? `, review due ${r.review.review_date}.` : '.')
+      : `${r.learner} is new on this concept; shared cohort memory ` +
+        `already rules out: ${r.shared_failed_strategies.join(', ') || 'nothing yet'}. ` +
+        `First strategy would be "${r.next_strategy_label}".`;
+  } catch (e) { $('status').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }
+};
+async function updateReplay() {
+  const n = +$('replayRange').value;
+  try {
+    const r = await (await fetch('/api/replay?upto=' + n)).json();
+    $('replayLabel').textContent = r.total_steps
+      ? `Step ${r.step} of ${r.total_steps} · chain valid=${r.valid} · ` +
+        `${r.memories_used.length} memories used so far`
+      : 'No traces yet';
+    $('replayList').innerHTML = r.traces.map(t =>
+      `<li><b>${esc(t.agent)}</b> — ${esc(t.decision)}<br>
+       <span class="muted">Why: ${esc(t.why)}</span></li>`).join('');
+  } catch (e) { /* replay is read-only; ignore transient errors */ }
+}
+$('replayRange').oninput = updateReplay;
 
 /* ---------- benchmark + live cohort ---------- */
 function benchBars(el, b, s) {

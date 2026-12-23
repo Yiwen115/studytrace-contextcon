@@ -27,6 +27,8 @@ import json
 import os
 import re
 import threading
+import urllib.error
+import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -50,6 +52,18 @@ CONCEPTS: dict[str, dict[str, Any]] = {
         "diagnosis_right": "Learner correctly identified a confounder "
                            "(hot weather).",
         "tutor_prompt": "Please explain correlation vs causation.",
+        "example_answers": [
+            "Ice cream causes drowning because both go up together.",
+            "Hot weather drives both, so it is a confounder."],
+        "misconception_cues": [
+            r"ice.?cream (sales )?(causes?|leads? to|makes?)",
+            r"causes? (people to )?drown", r"because (they|both) (rise|go up)",
+            r"one causes the other", r"\bcausation\b.*\bproven\b"],
+        "correct_cues": [
+            r"confound", r"hot weather", r"temperature", r"third (factor|variable)",
+            r"correlation (does not|doesn't|isn't|is not) (prove|mean|equal)",
+            r"does ?n[o']t cause", r"both.*(summer|heat|weather)",
+            r"common cause"],
         "strategies": {
             "analogy": {
                 "label": "Analogy first",
@@ -85,6 +99,17 @@ CONCEPTS: dict[str, dict[str, Any]] = {
         "diagnosis_right": "Learner correctly said both land together "
                            "(ignoring air resistance).",
         "tutor_prompt": "Please explain why objects fall at the same rate.",
+        "example_answers": [
+            "The bowling ball lands first because it is heavier.",
+            "They land at the same time; gravity accelerates both equally."],
+        "misconception_cues": [
+            r"heavier.*(first|faster)", r"heavy.*(lands? first|falls? faster)",
+            r"bowling ball.*first", r"more mass.*faster",
+            r"weight makes it fall faster"],
+        "correct_cues": [
+            r"same time", r"land together", r"same rate",
+            r"gravity accelerates both", r"air resistance",
+            r"vacuum", r"apollo", r"mass does ?n[o']t matter"],
         "strategies": {
             "analogy": {
                 "label": "Analogy first",
@@ -112,9 +137,176 @@ CONCEPTS: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "seasons_distance": {
+        "label": "Seasons are caused by distance from the Sun?",
+        "question": "Is it summer because Earth is closer to the Sun?",
+        "misconception_label": "distance-causes-seasons",
+        "answers": {"closer": True, "tilt": False},
+        "diagnosis_wrong": "Learner said summer happens because Earth is "
+                           "closer to the Sun: distance-causes-seasons "
+                           "misconception.",
+        "diagnosis_right": "Learner correctly identified axial tilt as "
+                           "the cause of seasons.",
+        "tutor_prompt": "Please explain what causes the seasons.",
+        "example_answers": [
+            "Summer happens because Earth is closer to the Sun.",
+            "Axial tilt changes how directly sunlight hits each hemisphere."],
+        "misconception_cues": [
+            r"closer to the sun", r"distance.*(causes|makes).*season",
+            r"nearer.*sun.*(hot|summer)"],
+        "correct_cues": [
+            r"axial tilt", r"tilt", r"angle of sunlight",
+            r"direct(ly)? sunlight", r"hemisphere", r"opposite seasons"],
+        "strategies": {
+            "analogy": {"label": "Analogy first", "hint":
+                "Shine a flashlight straight at a table, then tilt it: "
+                "the same light spreads over a bigger patch and each spot "
+                "gets less. Earth's tilt does the same with sunlight - "
+                "what changes is the angle, not the distance."},
+            "visual_counterexample": {"label": "Visual counterexample",
+                "hint": "Earth is actually closest to the Sun in early "
+                "January - northern winter. And when it is summer in "
+                "Australia it is winter in Canada, at the same distance. "
+                "Distance cannot explain opposite seasons; the 23.5 "
+                "degree axial tilt can."},
+            "socratic": {"label": "Socratic questioning", "hint":
+                "If distance caused seasons, both hemispheres would have "
+                "summer at once. They never do. What is different between "
+                "the northern and southern hemisphere in July?"},
+        },
+    },
+    "fractions_denominator": {
+        "label": "Is 1/8 bigger than 1/4?",
+        "question": "Which is bigger, 1/8 or 1/4 - or are they equal?",
+        "misconception_label": "bigger-denominator-bigger-fraction",
+        "answers": {"eighth_bigger": True, "quarter_bigger": False},
+        "diagnosis_wrong": "Learner said 1/8 is bigger because 8 > 4: "
+                           "bigger-denominator-bigger-fraction misconception.",
+        "diagnosis_right": "Learner correctly said 1/4 is bigger because "
+                           "the whole is split into fewer, larger parts.",
+        "tutor_prompt": "Please explain comparing unit fractions.",
+        "example_answers": [
+            "1/8 is bigger because 8 is bigger than 4.",
+            "1/4 is bigger; splitting into 4 gives larger pieces than 8."],
+        "misconception_cues": [
+            r"1/8.*(bigger|larger|greater)", r"eight.*bigger",
+            r"8 is (bigger|larger) than 4"],
+        "correct_cues": [
+            r"1/4.*(bigger|larger|greater)", r"fewer.*(parts|pieces)",
+            r"larger pieces", r"split into (4|four)",
+            r"denominator.*(parts|pieces|split)"],
+        "strategies": {
+            "analogy": {"label": "Analogy first", "hint":
+                "One pizza shared by 4 friends, or the same pizza shared "
+                "by 8 friends: which slice would you rather get? The "
+                "denominator is how many people share - more people, "
+                "smaller slice."},
+            "visual_counterexample": {"label": "Visual counterexample",
+                "hint": "Draw two bars the same length. Shade 1 of 4 equal "
+                "parts in the first and 1 of 8 in the second: the quarter "
+                "shading is exactly twice as long. 1/4 = 2/8, so 1/4 is "
+                "bigger even though 8 > 4."},
+            "socratic": {"label": "Socratic questioning", "hint":
+                "If 1/8 were bigger than 1/4, would 1/100 be bigger "
+                "still? Keep splitting one cake among more and more "
+                "people - what happens to your piece?"},
+        },
+    },
 }
 CONCEPT = "correlation_vs_causation"
 STRATEGIES = CONCEPTS[CONCEPT]["strategies"]
+
+
+def parse_free_text(concept: str, text: str) -> dict[str, Any]:
+    """Classify a learner's typed answer with transparent cue matching.
+
+    Deliberately inspectable (no black box): the matched cues are returned
+    and written into the decision trace, so a teacher can see exactly why
+    the Diagnostic Agent classified the answer the way it did. Answers with
+    no clear cue are reported as "unclear" rather than guessed.
+    """
+    spec = CONCEPTS[concept]
+    cleaned = " ".join(str(text or "").strip().lower().split())[:500]
+    wrong_key, right_key = list(spec["answers"])
+    def label(pat: str) -> str:
+        """Human-readable cue label for traces/UI (never raw regex)."""
+        text = pat.replace(r"\b", "").replace(".*", " … ")
+        text = re.sub(r"\(\?:", "(", text)
+        text = re.sub(r"\(([^)]*)\)\?", r"\1", text)
+        text = text.replace("|", "/").replace("?", "").replace(".?", "-")
+        text = text.replace("[o']", "o").replace("\\", "")
+        text = text.replace("(", "").replace(")", "")
+        return " ".join(text.split())
+
+    wrong = [label(pat) for pat in spec["misconception_cues"]
+             if re.search(pat, cleaned)]
+    right = [label(pat) for pat in spec["correct_cues"]
+             if re.search(pat, cleaned)]
+    # Negated causation ("doesn't cause") is a correct cue even though it
+    # also contains a misconception keyword; correct cues win ties.
+    if right and len(right) >= len(wrong):
+        return {"answer": right_key, "misconception": False,
+                "classification": "correct", "matched_cues": right,
+                "confidence": "high" if len(right) >= 2 else "medium"}
+    if wrong:
+        return {"answer": wrong_key, "misconception": True,
+                "classification": "misconception", "matched_cues": wrong,
+                "confidence": "high" if len(wrong) >= 2 else "medium"}
+    return {"answer": None, "misconception": False,
+            "classification": "unclear", "matched_cues": [],
+            "confidence": "low"}
+
+
+class OptionalLLM:
+    """Optional OpenAI-compatible hint phrasing, OFF unless configured.
+
+    StudyTrace never requires an LLM: memory, diagnosis, strategy choice
+    and traces are deterministic and free to run. Judges who already have
+    an OpenAI-compatible endpoint (local model, campus gateway, their own
+    key) can set STUDYTRACE_LLM_BASE_URL / _API_KEY / _MODEL to get live
+    tutor phrasing of the *same* memory-chosen strategy. Any failure
+    silently falls back to the built-in hint.
+    """
+
+    def __init__(self, base_url: str, api_key: str, model: str):
+        self.base_url = base_url.rstrip("/")
+        self.api_key = api_key
+        self.model = model
+
+    @classmethod
+    def from_env(cls) -> "OptionalLLM | None":
+        base = os.environ.get("STUDYTRACE_LLM_BASE_URL", "").strip()
+        model = os.environ.get("STUDYTRACE_LLM_MODEL", "").strip()
+        if not base or not model:
+            return None
+        return cls(base, os.environ.get("STUDYTRACE_LLM_API_KEY", "").strip(),
+                   model)
+
+    def phrase(self, concept_label: str, strategy_label: str,
+               base_hint: str, learner_answer: str | None) -> str | None:
+        prompt = (
+            f"You are a tutor teaching '{concept_label}' using the "
+            f"'{strategy_label}' strategy. Rephrase this hint in 2-3 warm, "
+            f"concrete sentences. Keep the same strategy and facts; do not "
+            f"give away a different method. Hint: {base_hint}")
+        if learner_answer:
+            prompt += f" The learner just wrote: {learner_answer!r}"
+        body = json.dumps({"model": self.model, "temperature": 0.4,
+                           "messages": [{"role": "user",
+                                         "content": prompt}]}).encode()
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:
+            headers["Authorization"] = f"Bearer {self.api_key}"
+        request = urllib.request.Request(
+            f"{self.base_url}/chat/completions", data=body, headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=8) as response:
+                payload = json.loads(response.read().decode())
+            text = payload["choices"][0]["message"]["content"].strip()
+            return text[:1200] or None
+        except (urllib.error.URLError, KeyError, IndexError, TypeError,
+                ValueError, TimeoutError):
+            return None
 
 
 def now_iso() -> str:
@@ -293,8 +485,9 @@ def make_memory(data_dir: Path):
 
 
 class StudyTrace:
-    def __init__(self, memory):
+    def __init__(self, memory, llm: OptionalLLM | None = None):
         self.memory = memory
+        self.llm = llm
         self.traces: list[dict[str, Any]] = []
         self.mastery: dict[str, dict[str, float]] = {}  # learner -> concept -> score
 
@@ -346,33 +539,63 @@ class StudyTrace:
 
     # -- the three agents -------------------------------------------------
     def run_session(self, learner: str, answer: str, feedback: str,
-                    concept: str = CONCEPT) -> dict[str, Any]:
+                    concept: str = CONCEPT,
+                    free_text: str | None = None) -> dict[str, Any]:
         """One full loop: diagnose -> tutor (memory-aware) -> plan.
 
-        answer:   a key of CONCEPTS[concept]["answers"] (True = misconception)
-        feedback: 'still_confused' or 'understood' after the tutor's hint
+        answer:    a key of CONCEPTS[concept]["answers"] (True = misconception)
+        feedback:  'still_confused' or 'understood' after the tutor's hint
+        free_text: the learner's typed answer; when given, the Diagnostic
+                   Agent classifies it (see parse_free_text) and that
+                   classification overrides `answer`.
         """
         spec = CONCEPTS[concept]
+        diagnosis = None
+        if free_text and str(free_text).strip():
+            diagnosis = parse_free_text(concept, str(free_text))
+            if diagnosis["answer"]:
+                answer = diagnosis["answer"]
         strategies = spec["strategies"]
         session_id = f"{learner}-{uuid.uuid4().hex[:8]}"
         steps: list[dict[str, Any]] = []
 
         # 1) Diagnostic Agent
         misconception = bool(spec["answers"].get(answer, True))
+        if diagnosis and diagnosis["classification"] == "unclear":
+            misconception = False
+            diag_text = ("Typed answer had no clear misconception or "
+                         "correct-reasoning cue; teaching anyway and "
+                         "recording the uncertainty instead of guessing.")
+        else:
+            diag_text = (spec["diagnosis_wrong"] if misconception
+                         else spec["diagnosis_right"])
         diag = self._record(
-            "diagnostic-agent", "diagnosis", learner,
-            spec["diagnosis_wrong"] if misconception
-            else spec["diagnosis_right"],
-            concept=concept, misconception=misconception)
+            "diagnostic-agent", "diagnosis", learner, diag_text,
+            concept=concept, misconception=misconception,
+            learner_answer=(str(free_text)[:500] if free_text else None),
+            classification=(diagnosis["classification"] if diagnosis
+                            else "choice"),
+            matched_cues=(diagnosis["matched_cues"] if diagnosis else []))
+        if diagnosis:
+            diag_why = (
+                f"Typed answer classified '{diagnosis['classification']}' "
+                f"({diagnosis['confidence']} confidence) by transparent "
+                f"cue matching; matched cues: "
+                f"{diagnosis['matched_cues'] or 'none'}.")
+        else:
+            diag_why = ("Answer choice maps to a known misconception "
+                        f"pattern for '{spec['label']}'.")
         steps.append(self._trace(
             "Diagnostic Agent",
             f"Flagged {spec['misconception_label']} misconception"
-            if misconception else "No misconception detected",
-            "Answer choice maps to a known misconception pattern for "
-            f"'{spec['label']}'.",
-            [diag], "Treating it as a vocabulary slip"))
+            if misconception else
+            ("Answer unclear - no cue matched"
+             if diagnosis and diagnosis["classification"] == "unclear"
+             else "No misconception detected"),
+            diag_why, [diag], "Treating it as a vocabulary slip"))
         self.memory.trace_conversation(
-            "diagnostic-agent", session_id, f"Answer: {answer}",
+            "diagnostic-agent", session_id,
+            f"Answer: {free_text if free_text else answer}",
             diag["text"], steps[-1]["why"], ["diagnose", "hand off to tutor"])
 
         # 2) Tutor Agent - the shared-memory moment
@@ -411,6 +634,17 @@ class StudyTrace:
             else:
                 why = "No memory yet; starting with the default strategy."
         hint = strategies[strategy]["hint"]
+        hint_source = "built-in (deterministic, free)"
+        if self.llm is not None:
+            phrased = self.llm.phrase(
+                spec["label"], strategies[strategy]["label"], hint,
+                str(free_text)[:500] if free_text else None)
+            if phrased:
+                hint = phrased
+                hint_source = f"optional LLM phrasing ({self.llm.model})"
+            else:
+                hint_source = ("built-in (optional LLM unreachable, "
+                               "fell back automatically)")
         steps.append(self._trace(
             "Tutor Agent", f"Used strategy: {strategies[strategy]['label']}",
             why, retrieved,
@@ -442,7 +676,8 @@ class StudyTrace:
             "planner-agent", "review_plan", learner,
             f"Mastery ({spec['label']}) {before:.2f} -> {after:.2f}; next "
             f"spaced review in {interval} day(s) on {review_date}.",
-            concept=concept, mastery=after, review_date=review_date)
+            concept=concept, mastery=after, review_date=review_date,
+            interval_days=interval)
         steps.append(self._trace(
             "Planner Agent",
             f"Mastery {before:.0%} -> {after:.0%}; review on {review_date}",
@@ -457,7 +692,11 @@ class StudyTrace:
                 "concept_label": spec["label"], "session_id": session_id,
                 "misconception": misconception, "strategy": strategy,
                 "strategy_label": strategies[strategy]["label"],
-                "hint": hint, "understood": understood,
+                "hint": hint, "hint_source": hint_source,
+                "learner_answer": (str(free_text)[:500]
+                                   if free_text else None),
+                "diagnosis": diagnosis,
+                "understood": understood,
                 "mastery": after, "review_date": review_date,
                 "steps": steps, "metrics": self.metrics(retrieved)}
 
@@ -468,11 +707,21 @@ class StudyTrace:
         With concept=None every concept the learner has evidence for is
         promoted."""
         promoted = []
+        existing = {(r.get("concept"), r.get("strategy"), r.get("outcome"))
+                    for r in self._shared_patterns(concept)
+                    } if concept else {
+                    (r.get("concept"), r.get("strategy"), r.get("outcome"))
+                    for cid in CONCEPTS
+                    for r in self._shared_patterns(cid)}
         for cid in ([concept] if concept else list(CONCEPTS)):
             spec = CONCEPTS[cid]
             for kind, outcome in (("strategy_failed", "failed"),
                                   ("strategy_effective", "effective")):
                 for r in self._learner_memories(learner, kind, cid):
+                    key = (cid, r["strategy"], outcome)
+                    if key in existing:
+                        continue  # already shared; never duplicate patterns
+                    existing.add(key)
                     promoted.append(self._record(
                         "tutor-agent", "shared_pattern", None,
                         f"On {cid}, strategy '{r['strategy']}' {outcome} "
@@ -483,6 +732,92 @@ class StudyTrace:
                         strategy=r["strategy"], outcome=outcome))
         return {"promoted": len(promoted),
                 "records": [p["id"] for p in promoted]}
+
+
+    def review_queue(self) -> list[dict[str, Any]]:
+        """Spaced-repetition queue: latest plan per learner x concept."""
+        latest: dict[tuple[str, str], dict[str, Any]] = {}
+        for r in self.memory.all():
+            if r.get("kind") == "review_plan" and r.get("learner"):
+                latest[(r["learner"], r.get("concept", CONCEPT))] = r
+        rows = [{"learner": learner, "concept": cid,
+                 "concept_label": CONCEPTS[cid]["label"],
+                 "mastery": r.get("mastery"),
+                 "interval_days": r.get("interval_days"),
+                 "review_date": r.get("review_date")}
+                for (learner, cid), r in latest.items()]
+        return sorted(rows, key=lambda x: (x["review_date"] or "",
+                                           x["learner"]))
+
+    def replay(self, upto: int | None = None) -> dict[str, Any]:
+        """Replay the decision trace up to step N (theme 07: replay).
+
+        Returns the trace prefix, the memories those steps actually used,
+        and whether the hash chain verifies up to that point - so a
+        teacher can re-walk any decision exactly as it happened.
+        """
+        total = len(self.traces)
+        n = total if upto is None else max(0, min(int(upto), total))
+        prefix = self.traces[:n]
+        used_ids = {mid for t in prefix
+                    for mid in t["retrieved_memory_ids"]}
+        prev, valid = "GENESIS", True
+        for t in prefix:
+            body = {k: v for k, v in t.items() if k != "hash"}
+            digest = hashlib.sha256(json.dumps(
+                body, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+            if t.get("prev_hash") != prev or digest != t.get("hash"):
+                valid = False
+                break
+            prev = t["hash"]
+        return {"step": n, "total_steps": total, "valid": valid,
+                "traces": prefix,
+                "memories_used": [m for m in self.memory.all()
+                                  if m["id"] in used_ids]}
+
+    def resume(self, learner: str,
+               concept: str = CONCEPT) -> dict[str, Any]:
+        """Resume where a learner left off, from memory alone.
+
+        Read-only: writes nothing. This is what a returning session (or a
+        different agent picking up the datapack) sees before teaching.
+        """
+        failed = sorted({r["strategy"] for r in self._learner_memories(
+            learner, "strategy_failed", concept)})
+        effective = sorted({r["strategy"] for r in self._learner_memories(
+            learner, "strategy_effective", concept)})
+        shared_failed = sorted({r["strategy"]
+                                for r in self._shared_patterns(concept)
+                                if r.get("outcome") == "failed"})
+        avoid = set(failed) | set(shared_failed)
+        if effective:
+            nxt = next(s for s in STRATEGY_ORDER if s in effective)
+        else:
+            nxt = next((s for s in STRATEGY_ORDER if s not in avoid),
+                       STRATEGY_ORDER[-1])
+        queue = [q for q in self.review_queue()
+                 if q["learner"] == learner and q["concept"] == concept]
+        return {"learner": learner, "concept": concept,
+                "mastery": self.mastery.get(learner, {}).get(concept),
+                "failed_strategies": failed,
+                "effective_strategies": effective,
+                "shared_failed_strategies": shared_failed,
+                "next_strategy": nxt,
+                "next_strategy_label":
+                    CONCEPTS[concept]["strategies"][nxt]["label"],
+                "review": queue[0] if queue else None,
+                "known_learner": bool(failed or effective or queue)}
+
+    def learner_export(self, learner: str) -> dict[str, Any]:
+        """Everything stored about one learner (data-portability view).
+        Shared patterns are excluded: they contain no learner identifier
+        by construction."""
+        return {"learner": learner,
+                "mastery": self.mastery.get(learner, {}),
+                "private_memories": [m for m in self.memory.all()
+                                     if m.get("learner") == learner],
+                "review_queue": [q for q in self.review_queue()
+                                 if q["learner"] == learner]}
 
     def cohort_patterns(self) -> list[dict[str, Any]]:
         """Teacher view: aggregate teaching evidence per concept.
@@ -569,12 +904,17 @@ class StudyTrace:
         return "\n".join(lines) + "\n"
 
     def state(self) -> dict[str, Any]:
-        return {"backend": self.memory.name, "mastery": self.mastery,
+        return {"backend": self.memory.name,
+                "llm": ({"enabled": True, "model": self.llm.model}
+                        if self.llm else {"enabled": False}),
+                "mastery": self.mastery,
                 "memories": self.memory.all(), "traces": self.traces,
                 "chain": self.verify_chain(), "metrics": self.metrics([]),
                 "cohort": self.cohort_patterns(),
+                "review_queue": self.review_queue(),
                 "concepts": [{"id": cid, "label": spec["label"],
                               "question": spec["question"],
                               "misconception": spec["misconception_label"],
-                              "answers": list(spec["answers"])}
+                              "answers": list(spec["answers"]),
+                              "example_answers": spec["example_answers"]}
                              for cid, spec in CONCEPTS.items()]}

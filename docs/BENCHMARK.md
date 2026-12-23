@@ -11,6 +11,6 @@ changes behaviour; it is not a claim about real-world learning gains.
 | StudyTrace (shared memory) | 12/12 | 14 | 0 |
 
 - Token savings in the final session vs stuffing all history into the
-  prompt: **72%** (retrieved slice only).
+  prompt: **88%** (retrieved slice only).
 - Decision-trace hash chain valid: **True**
   (42 traces, tamper-evident).

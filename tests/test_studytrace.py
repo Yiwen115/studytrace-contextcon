@@ -95,5 +95,104 @@ class StudyTraceTest(unittest.TestCase):
         self.assertNotIn("Mia", str(rows))  # no learner names leak
 
 
+
+class FreeTextAndReplayTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.app = StudyTrace(LocalMemory(Path(self.tmp.name) / "m.json"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_parse_free_text_all_concepts(self):
+        from studytrace import parse_free_text
+        cases = [
+            ("correlation_vs_causation",
+             "Ice cream causes drowning, both rise together", True),
+            ("correlation_vs_causation",
+             "Hot weather is a confounder; correlation does not prove it",
+             False),
+            ("heavier_falls_faster",
+             "The bowling ball lands first because it is heavier", True),
+            ("heavier_falls_faster",
+             "They land at the same time, gravity accelerates both", False),
+            ("seasons_distance",
+             "Summer is because Earth is closer to the Sun", True),
+            ("seasons_distance",
+             "Axial tilt changes how directly sunlight hits us", False),
+            ("fractions_denominator",
+             "1/8 is bigger because 8 is bigger than 4", True),
+            ("fractions_denominator",
+             "1/4 is bigger, fewer parts means larger pieces", False),
+        ]
+        for concept, text, misconception in cases:
+            result = parse_free_text(concept, text)
+            self.assertEqual(result["misconception"], misconception, text)
+            self.assertTrue(result["matched_cues"], text)
+        unclear = parse_free_text("correlation_vs_causation", "I am not sure")
+        self.assertEqual(unclear["classification"], "unclear")
+        self.assertIsNone(unclear["answer"])
+
+    def test_free_text_session_and_strategy_switch(self):
+        first = self.app.run_session(
+            "Mia", "confounder", "still_confused",
+            free_text="Ice cream causes drowning because both go up")
+        self.assertTrue(first["misconception"])  # typed answer overrides
+        self.assertEqual(first["diagnosis"]["classification"], "misconception")
+        second = self.app.run_session(
+            "Mia", "causes", "understood",
+            free_text="Hot weather drives both, it is a confounder")
+        self.assertFalse(second["misconception"])
+        self.assertEqual(second["strategy"], "visual_counterexample")
+        private = [m for m in self.app.memory.all()
+                   if m["visibility"] == "private"]
+        self.assertTrue(any(m.get("learner_answer") for m in private))
+
+    def test_promote_is_idempotent(self):
+        self.app.run_session("Mia", "causes", "still_confused")
+        self.assertEqual(self.app.promote_pattern("Mia")["promoted"], 1)
+        self.assertEqual(self.app.promote_pattern("Mia")["promoted"], 0)
+
+    def test_replay_resume_review_and_export(self):
+        self.app.run_session("Mia", "causes", "still_confused")
+        self.app.run_session("Mia", "causes", "understood")
+        replay = self.app.replay(upto=3)
+        self.assertEqual(replay["step"], 3)
+        self.assertTrue(replay["valid"])
+        self.assertTrue(replay["memories_used"])
+        resume = self.app.resume("Mia")
+        self.assertTrue(resume["known_learner"])
+        self.assertEqual(resume["failed_strategies"], ["analogy"])
+        self.assertEqual(resume["next_strategy"], "visual_counterexample")
+        queue = self.app.review_queue()
+        self.assertEqual(len(queue), 1)
+        self.assertTrue(queue[0]["review_date"])
+        export = self.app.learner_export("Mia")
+        self.assertTrue(export["private_memories"])
+        self.assertTrue(all(m["learner"] == "Mia"
+                            for m in export["private_memories"]))
+
+    def test_optional_llm_phrasing_and_fallback(self):
+        class FakeLLM:
+            model = "fake-model"
+            def phrase(self, *args):
+                return "A warmer rephrasing of the same hint."
+        app = StudyTrace(LocalMemory(Path(self.tmp.name) / "llm.json"),
+                         llm=FakeLLM())
+        result = app.run_session("Mia", "causes", "still_confused")
+        self.assertIn("warmer rephrasing", result["hint"])
+        self.assertIn("optional LLM", result["hint_source"])
+
+        class BrokenLLM:
+            model = "broken"
+            def phrase(self, *args):
+                return None
+        app2 = StudyTrace(LocalMemory(Path(self.tmp.name) / "llm2.json"),
+                          llm=BrokenLLM())
+        result2 = app2.run_session("Mia", "causes", "still_confused")
+        self.assertIn("umbrellas", result2["hint"])  # built-in fallback
+        self.assertIn("fell back", result2["hint_source"])
+
+
 if __name__ == "__main__":
     unittest.main()
