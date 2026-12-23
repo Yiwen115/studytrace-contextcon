@@ -5,91 +5,85 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StudyTrace — agents that remember how you learn</title>
 <style>
-  :root{--bg:#0c0f14;--panel:#12161f;--panel2:#171c28;--line:#262e3f;
-        --text:#eef1f6;--muted:#a8b4c8;--accent:#2dd4bf;--bad:#f87171;--good:#4ade80}
+  :root{--bg:#f7f7f5;--card:#ffffff;--soft:#f1f0ec;--line:#e3e0d9;
+        --text:#1a1a18;--muted:#5c5c57;--accent:#0f766e;--accent-soft:#e6f4f1;
+        --bad:#dc2626;--good:#15803d}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);line-height:1.55;
-       font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-  header{max-width:1120px;margin:auto;padding:44px 20px 10px}
-  .kicker{letter-spacing:.18em;text-transform:uppercase;font-size:12px;color:var(--accent);font-weight:700}
-  h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;
-     font-size:clamp(34px,6vw,56px);line-height:1.05;margin:10px 0 12px}
-  h1 em{color:var(--accent)}
-  .sub{color:var(--muted);max-width:780px;font-size:17px;margin:0}
-  .badge{display:inline-block;border:1px solid var(--line);border-radius:999px;
-         padding:3px 12px;font-size:13px;color:var(--accent);margin-top:16px}
-  main{max-width:1120px;margin:auto;padding:18px 20px 56px;display:grid;gap:18px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
-  .card h2{margin:0 0 4px;font-size:19px}
+  body{margin:0;background:var(--bg);color:var(--text);line-height:1.6;
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{max-width:1040px;margin:auto;padding:40px 20px 6px}
+  .wordmark{font-size:15px;font-weight:800;letter-spacing:.02em}
+  .wordmark span{color:var(--accent)}
+  h1{font-weight:750;font-size:clamp(30px,5vw,44px);line-height:1.15;margin:14px 0 10px;letter-spacing:-.01em}
+  .sub{color:var(--muted);max-width:760px;font-size:17px;margin:0}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:24px 0 6px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .step b{display:flex;align-items:center;gap:8px;font-size:15px}
+  .step i{font-style:normal;background:var(--accent);color:#fff;width:24px;height:24px;border-radius:50%;
+          display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto}
+  .step p{color:var(--muted);font-size:14px;margin:8px 0 0}
+  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;
+         padding:3px 12px;font-size:13px;font-weight:600;margin:14px 8px 0 0}
+  main{max-width:1040px;margin:auto;padding:18px 20px 56px;display:grid;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .card h2{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
   .card h3{margin:0 0 6px;font-size:16px}
   .muted{color:var(--muted);font-size:14px}
   .agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-  .agents .num{font-family:Georgia,serif;font-size:30px;color:var(--accent);line-height:1}
+  .agents .num{font-size:13px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
   .agents p{color:var(--muted);font-size:14px;margin:6px 0 0}
   .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
-  button{background:var(--accent);color:#04211c;border:0;border-radius:10px;
-         padding:10px 15px;font-weight:700;cursor:pointer;font-size:15px}
-  button.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}
+  button{background:var(--accent);color:#fff;border:0;border-radius:10px;
+         padding:11px 16px;font-weight:700;cursor:pointer;font-size:15px}
+  button:hover{filter:brightness(1.08)}
+  button.secondary{background:#fff;color:var(--text);border:1px solid var(--line);font-weight:600}
   button:disabled{opacity:.45;cursor:wait}
-  select,input[type=text],textarea{background:var(--panel2);color:var(--text);
-    border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:15px;
-    font-family:inherit}
-  textarea{width:100%;min-height:64px;resize:vertical;margin-top:10px}
+  select,input[type=text],textarea{background:#fff;color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;font-family:inherit}
+  textarea{width:100%;min-height:68px;resize:vertical;margin-top:10px}
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .examples button{font-size:13px;padding:6px 10px}
   input[type=range]{accent-color:var(--accent);width:min(420px,100%)}
   .tablewrap{overflow-x:auto}
-  @media(max-width:640px){
-    header{padding-top:28px}.controls>*{flex:1 1 100%}
-    .controls button,.controls select,.controls input{width:100%}
-    .bar-row{grid-template-columns:96px 1fr 44px}
-    .metrics b{font-size:26px}}
-  @media(prefers-reduced-motion:reduce){
-    *{animation:none!important;transition:none!important}}
-  .question{font-family:Georgia,serif;font-size:20px;margin:10px 0 0}
-  /* activity feed */
+  .question{background:var(--accent-soft);border-radius:12px;padding:16px 18px;
+            font-size:19px;font-weight:650;margin:14px 0 4px}
   .feed{display:grid;gap:0;margin-top:6px}
   .feed .row{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);
              opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
   .feed .row.on{opacity:1;transform:none}
   .feed .dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:6px;
-             background:var(--panel2);border:2px solid var(--line)}
+             background:#fff;border:2px solid var(--line)}
   .feed .row.on .dot{background:var(--accent);border-color:var(--accent)}
   .feed .who{font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
   .feed .what{color:var(--muted);font-size:14px}
-  .hint{font-size:18px}.why{color:var(--accent)}
-  .tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
-  /* mastery + bars */
-  .bar-row{display:grid;grid-template-columns:150px 1fr 52px;gap:12px;align-items:center;margin:8px 0;font-size:14px}
-  .bar{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+  .hint{font-size:18px;background:var(--soft);border-radius:12px;padding:14px 16px}
+  .why{color:var(--accent);font-weight:600}
+  .tag{font-size:12px;background:var(--soft);border-radius:999px;padding:1px 8px;color:var(--muted)}
+  .bar-row{display:grid;grid-template-columns:170px 1fr 52px;gap:12px;align-items:center;margin:8px 0;font-size:14px}
+  .bar{height:10px;background:var(--soft);border-radius:99px;overflow:hidden}
   .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .9s ease}
-  .bar i.bad{background:var(--bad)} .bar i.dim{background:#5b6a84}
-  /* trace timeline */
+  .bar i.bad{background:var(--bad)} .bar i.dim{background:#b8b4aa}
   .timeline{margin:6px 0 0;padding:0;list-style:none}
   .timeline li{position:relative;padding:0 0 18px 26px;border-left:1px solid var(--line);margin-left:6px}
   .timeline li::before{content:"";position:absolute;left:-6px;top:5px;width:11px;height:11px;
-    border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+    border-radius:50%;background:#fff;border:2px solid var(--accent)}
   .timeline .hash{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--muted)}
   .timeline .hash b{color:var(--accent);font-weight:600}
-  /* memory panels */
   .mem{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  @media(max-width:760px){.mem{grid-template-columns:1fr}.bar-row{grid-template-columns:110px 1fr 46px}}
   .mem ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
   .mem li{margin-bottom:6px}
-  @keyframes flash{0%{background:rgba(45,212,191,.22)}100%{background:transparent}}
+  @keyframes flash{0%{background:var(--accent-soft)}100%{background:#fff}}
   .flash{animation:flash 1.6s ease}
-  /* graph */
   #graph{width:100%;height:auto;display:block}
   #graph text{fill:var(--text);font-size:12px}
   #graph .small{fill:var(--muted);font-size:10px}
-  #graph .edge{stroke:var(--line);stroke-width:1.5;fill:none}
+  #graph .edge{stroke:#cfcbc2;stroke-width:1.5;fill:none}
   #graph .edge.good{stroke:var(--good)} #graph .edge.bad{stroke:var(--bad)}
   #graph .edge.shared{stroke:var(--accent);stroke-dasharray:5 5;animation:dash 1.2s linear infinite}
   @keyframes dash{to{stroke-dashoffset:-20}}
-  /* benchmark */
   .metrics{display:flex;flex-wrap:wrap;gap:26px;margin:10px 0}
-  .metrics b{font-family:Georgia,serif;font-weight:500;font-size:34px;color:var(--accent);display:block;line-height:1.1}
+  .metrics b{font-weight:750;font-size:34px;color:var(--accent);display:block;line-height:1.1}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
   .chip{border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12px;color:var(--muted);
         opacity:.25;transition:opacity .3s,border-color .3s,color .3s}
@@ -98,61 +92,95 @@
   table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
   th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
   th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-  .err{color:var(--bad)} code{background:var(--panel2);padding:1px 6px;border-radius:6px}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .err{color:var(--bad)} code{background:var(--soft);padding:1px 6px;border-radius:6px}
+  a{color:var(--accent)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+  @media(max-width:760px){.mem{grid-template-columns:1fr}.bar-row{grid-template-columns:110px 1fr 46px}}
+  @media(max-width:640px){header{padding-top:26px}.controls>*{flex:1 1 100%}
+    .controls button,.controls select,.controls input{width:100%}.metrics b{font-size:26px}}
+  .proof{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}
+  .proof div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+  .proof b{color:var(--accent);font-size:20px;display:block;line-height:1.2}
+  .proof span{color:var(--muted);font-size:13px}
+  .big{font-size:17px;padding:14px 26px;border-radius:12px}
+  .guidebar{display:flex;gap:6px;margin:14px 0}
+  .guidebar i{flex:1;height:6px;border-radius:99px;background:var(--soft)}
+  .guidebar i.on{background:var(--accent)}
+  .story{background:var(--accent-soft);border-radius:12px;padding:16px 18px;font-size:17px}
+  .story b{color:var(--accent)}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tabs button{background:#fff;color:var(--muted);border:1px solid var(--line)}
+  .tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  details{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  summary{cursor:pointer;font-weight:650;color:var(--muted)}
+  .tour-spot{position:relative;z-index:60;border-radius:14px;
+    box-shadow:0 0 0 4px var(--accent),0 0 0 9999px rgba(20,24,22,.55)!important}
+  #tourBubble{position:fixed;z-index:61;max-width:380px;width:calc(100vw - 32px);
+    background:#fff;border-radius:14px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  #tourBubble h3{margin:0 0 6px;font-size:17px}
+  #tourBubble p{margin:0;color:var(--muted);font-size:15px}
+  #tourDots{display:flex;gap:6px;margin:14px 0}
+  #tourDots i{width:9px;height:9px;border-radius:50%;background:var(--soft)}
+  #tourDots i.on{background:var(--accent)}
+  .tourbtns{display:flex;gap:8px;justify-content:space-between}
+  .tourbtns .right{display:flex;gap:8px}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="kicker">ContextCon · Theme 07 — Show Your Work</div>
-  <h1>Agents that remember<br>how you <em>learn</em>.</h1>
-  <p class="sub">Three learning agents share one governed memory. The tutor never
-  repeats a hint that already failed, a new learner benefits from anonymised
-  cohort patterns, and every decision can answer <em>“why did the agent do that?”</em></p>
+  <div class="wordmark">Study<span>Trace</span></div>
+  <h1>AI tutors forget. So they repeat the hint that already failed.</h1>
+  <p class="sub">StudyTrace gives three teaching agents one shared, governed
+  memory on Meko: the tutor checks what worked before teaching, never repeats
+  a failed hint, and a new learner inherits the class's lessons — anonymously,
+  with consent. Every decision shows its work.</p>
+  <div class="proof">
+    <div><b>12/12 vs 4/12</b><span>learners understood (benchmark)</span></div>
+    <div><b>0 vs 16</b><span>repeated failed hints</span></div>
+    <div><b>−88%</b><span>context tokens, final session</span></div>
+  </div>
+  <p style="margin:18px 0 4px"><button class="big" id="startDemo">▶ Take the 2-minute guided tour</button></p>
   <span class="badge" id="backend">memory backend: …</span>
   <span class="badge" id="llmBadge">tutor phrasing: built-in (free)</span>
 </header>
 <main>
-  <section class="agents">
-    <div class="card"><div class="num">1</div><h3>Diagnostic Agent</h3>
-      <p>Detects the misconception behind a wrong answer and writes it to memory.</p></div>
-    <div class="card"><div class="num">2</div><h3>Tutor Agent</h3>
-      <p>Retrieves what worked and what failed — for this learner and the cohort — before choosing a hint.</p></div>
-    <div class="card"><div class="num">3</div><h3>Planner Agent</h3>
-      <p>Updates mastery from the recorded outcome and schedules spaced review.</p></div>
-  </section>
 
-  <section class="card">
-    <h2>Run the demo</h2>
+  <section class="card" id="demoCard">
+    <h2>Guided demo — Mia, then Leo</h2>
+    <div class="guidebar" id="guideBar"><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="story" id="guideText"><b>Meet Mia.</b> She thinks ice-cream sales
+    cause drowning. Watch what the tutor tries first — and what it remembers
+    when that fails. Press the button; we will walk you through it.</p>
     <p class="question" id="question">…</p>
-    <p class="muted">Session 1: the analogy hint fails — and the failure is remembered.
-    Session 2: the tutor retrieves it and switches strategy. Then promote the
-    anonymised pattern and start a new learner who skips the dead end on day one.</p>
-    <label for="answerText"><b>Your answer, in your own words</b>
-      <span class="muted">(the Diagnostic Agent classifies what you type —
-      try a wrong answer first, then a right one)</span></label>
+    <label for="answerText"><b>Mia's answer</b>
+      <span class="muted">(pre-filled for the story — you can type your own)</span></label>
     <textarea id="answerText" maxlength="500"
       aria-label="Your answer in your own words"></textarea>
     <div class="examples" id="examples" aria-label="Example answers"></div>
-    <div class="controls">
-      <label>Concept <select id="concept" aria-label="Concept"></select></label>
-      <label>Learner <input type="text" id="learner" value="Mia" size="10" aria-label="Learner name"></label>
-      <button id="s1">Session 1 · still confused</button>
-      <button id="s2">Session 2 · understood</button>
-      <button id="promote" class="secondary">Promote anonymised pattern (consent ✓)</button>
-      <button id="newlearner" class="secondary">New learner: Leo</button>
-      <button id="artifact" class="secondary">Save report artifact</button>
-      <button id="reset" class="secondary">Reset</button>
-      <button id="resume" class="secondary">Resume learner (read-only)</button>
-    </div>
-    <p class="muted">Exports:
-      <a href="/api/report" style="color:var(--accent)">learning report (.md)</a> ·
-      <a href="/api/traces" style="color:var(--accent)">decision traces (.json)</a> ·
-      <a href="#" id="exportLearner" style="color:var(--accent)">this learner's data (.json)</a>
-    </p>
+    <p style="margin:16px 0 4px"><button class="big" id="guideNext">Step 1 · Mia's first session →</button></p>
     <p id="status" class="muted" role="status" aria-live="polite"></p>
     <div class="feed" id="feed"></div>
+    <details>
+      <summary>Free play — manual controls, other concepts, exports</summary>
+      <div class="controls">
+        <label>Concept <select id="concept" aria-label="Concept"></select></label>
+        <label>Learner <input type="text" id="learner" value="Mia" size="10" aria-label="Learner name"></label>
+        <button id="s1" class="secondary">Session 1 · still confused</button>
+        <button id="s2" class="secondary">Session 2 · understood</button>
+        <button id="promote" class="secondary">Promote anonymised pattern (consent ✓)</button>
+        <button id="newlearner" class="secondary">New learner: Leo</button>
+        <button id="artifact" class="secondary">Save report artifact</button>
+        <button id="reset" class="secondary">Reset</button>
+        <button id="resume" class="secondary">Resume learner (read-only)</button>
+      </div>
+      <p class="muted">Exports:
+        <a href="/api/report">learning report (.md)</a> ·
+        <a href="/api/traces">decision traces (.json)</a> ·
+        <a href="#" id="exportLearner">this learner's data (.json)</a>
+      </p>
+    </details>
   </section>
 
   <section class="card" id="result" hidden>
@@ -163,6 +191,21 @@
     <p class="why" id="why"></p>
     <p class="muted" id="masteryLine"></p>
   </section>
+
+  <h2 style="margin:8px 0 0">How it works — three agents, one memory</h2>
+  <section class="agents">
+    <div class="card"><div class="num">Agent 1</div><h3>Diagnostic Agent</h3>
+      <p>Detects the misconception behind a wrong answer and writes it to memory.</p></div>
+    <div class="card"><div class="num">Agent 2</div><h3>Tutor Agent</h3>
+      <p>Retrieves what worked and what failed — for this learner and the cohort — before choosing a hint.</p></div>
+    <div class="card"><div class="num">Agent 3</div><h3>Planner Agent</h3>
+      <p>Updates mastery from the recorded outcome and schedules spaced review.</p></div>
+  </section>
+  <nav class="tabs" aria-label="Explore">
+    <button data-tab="proof" class="on">Proof — benchmark</button>
+    <button data-tab="memory">Memory</button>
+    <button data-tab="audit">Audit — show your work</button>
+  </nav>
 
   <section class="card">
     <h2>Memory graph</h2>
@@ -250,6 +293,15 @@
     <div id="cohortBars"></div>
   </section>
 </main>
+<div id="tourBubble" hidden role="dialog" aria-label="Guided tour">
+  <div id="tourStep" style="font-weight:800;color:var(--accent);font-size:13px;letter-spacing:.08em"></div><h3 id="tourTitle"></h3><p id="tourText"></p>
+  <div id="tourDots"></div>
+  <div class="tourbtns">
+    <button class="secondary" id="tourSkip">Skip tour ✕</button>
+    <span class="right"><button class="secondary" id="tourBack">Back</button>
+    <button id="tourNext">Next →</button></span>
+  </div>
+</div>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,
@@ -301,8 +353,8 @@ function drawGraph(s) {
   const colX = [110, 390, 670, 890];
   const yFor = (i, n) => n <= 1 ? 170 : 50 + i * (240 / (n - 1));
   const node = (x, y, title, sub, accent) =>
-    `<g><circle cx="${x}" cy="${y}" r="26" fill="#171c28"
-       stroke="${accent ? '#2dd4bf' : '#262e3f'}" stroke-width="2"/>
+    `<g><circle cx="${x}" cy="${y}" r="26" fill="#ffffff"
+       stroke="${accent ? '#0f766e' : '#d8d4ca'}" stroke-width="2"/>
      <text x="${x}" y="${y + 46}" text-anchor="middle">${esc(title)}</text>
      ${sub ? `<text class="small" x="${x}" y="${y + 61}" text-anchor="middle">${esc(sub)}</text>` : ''}</g>`;
   let edges = '', nodes = '';
@@ -570,6 +622,129 @@ $('cohort').onclick = async () => {
   }
   $('cohort').disabled = false;
 };
+
+/* ---------- tabs: advanced panels grouped, demo stays the hero ---------- */
+(function(){
+  const groups={'Benchmark':'proof','Memory graph':'memory','Mastery':'memory',
+    'Token':'memory','Private':'memory','Spaced':'memory','Decision trace':'audit',
+    'Replay':'audit','Teacher':'audit'};
+  document.querySelectorAll('main > section.card, main > .grid2, main > section.mem')
+    .forEach(el=>{
+      const h=(el.querySelector('h2,h3')||{}).textContent||'';
+      for(const k in groups) if(h.startsWith(k)) el.dataset.tabgroup=groups[k];
+    });
+  const show=t=>{document.querySelectorAll('[data-tabgroup]').forEach(
+      el=>el.style.display=el.dataset.tabgroup===t?'':'none');
+    document.querySelectorAll('.tabs button').forEach(
+      b=>b.classList.toggle('on',b.dataset.tab===t));};
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+  window.__showTab=show; show('proof');
+})();
+
+/* ---------- guided story: one primary action at a time ---------- */
+let guideStep=0;
+const GUIDE=[
+ {btn:"Step 1 · Mia's first session →",
+  text:'<b>Meet Mia.</b> She thinks ice-cream sales cause drowning. Watch what the tutor tries first — and what it remembers when that fails.'},
+ {btn:'Step 2 · Mia comes back tomorrow →',
+  text:'<b>The analogy hint failed — and the failure was remembered.</b> A normal tutor would repeat it. Watch StudyTrace check memory first and switch strategy.'},
+ {btn:'Step 3 · Share the lesson (with consent) →',
+  text:'<b>It worked.</b> With Mia\'s consent, only the anonymised pattern — concept + strategy + outcome, no name — moves to shared cohort memory.'},
+ {btn:'Step 4 · New learner Leo, day one →',
+  text:'<b>Meet Leo.</b> Brand-new learner, same misconception. He has no history — but the shared memory does. Watch him skip the dead end.'},
+ {btn:'Step 5 · See the proof ↓',
+  text:'<b>Leo understood on day one</b>, because Mia\'s lesson was shared safely. That is the whole idea. Now the evidence: benchmark, memory graph and the full decision audit are below.'},
+];
+function setGuide(n){
+  guideStep=n;
+  document.querySelectorAll('#guideBar i').forEach((el,i)=>el.classList.toggle('on',i<=n));
+  $('guideText').innerHTML=GUIDE[Math.min(n,4)].text;
+  $('guideNext').textContent=n>4?'↺ Replay the guided demo':GUIDE[n].btn;
+}
+$('startDemo').onclick=()=>{$('demoCard').scrollIntoView({behavior:'smooth'});$('guideNext').focus();};
+$('guideNext').onclick=async()=>{
+  const spec=CONCEPTS.find(c=>c.id===$('concept').value)||CONCEPTS[0];
+  $('guideNext').disabled=true;
+  try{
+    if(guideStep===0){await post('/api/reset');await refresh();
+      $('learner').value='Mia';
+      if(spec.example_answers[0])$('answerText').value=spec.example_answers[0];
+      await run('Mia','still_confused');setGuide(1);}
+    else if(guideStep===1){
+      if(spec.example_answers[1])$('answerText').value=spec.example_answers[1];
+      await run('Mia','understood');setGuide(2);}
+    else if(guideStep===2){await $('promote').onclick();setGuide(3);}
+    else if(guideStep===3){$('answerText').value='';
+      await run('Leo','understood');$('learner').value='Leo';setGuide(4);}
+    else if(guideStep===4){setGuide(5);window.__showTab('proof');
+      document.querySelector('[data-tabgroup="proof"]').scrollIntoView({behavior:'smooth'});}
+    else{setGuide(0);$('demoCard').scrollIntoView({behavior:'smooth'});}
+  }finally{$('guideNext').disabled=false;}
+};
+setGuide(0);
+
+
+/* ---------- guided tour: spotlight + bubble, triggers real actions ---------- */
+const TOUR=[
+ {t:'#demoCard',title:'Welcome — 2 minutes, one story',
+  text:'AI tutors forget and repeat failed hints. We will follow one learner, Mia, then a new learner, Leo. Press Next and watch it happen live.'},
+ {t:'#answerText',title:'Step 1 · Mia answers',
+  text:'Mia thinks ice-cream sales cause drowning. Her answer is filled in. Next runs her first session — watch the tutor fail, and remember it.',
+  act:async()=>{await post('/api/reset');await refresh();$('learner').value='Mia';
+    const sp=CONCEPTS[0];$('concept').value=sp.id;$('concept').onchange();
+    if(sp.example_answers[0])$('answerText').value=sp.example_answers[0];}},
+ {t:'#feed',title:'The hint failed — and was remembered',
+  text:'The analogy hint did not work. That failure is now in memory. Next: Mia returns tomorrow. A normal tutor repeats the hint. Watch ours check memory first.',
+  act:async()=>{await run('Mia','still_confused');}},
+ {t:'#result',title:'It switched strategy — and worked',
+  text:'Memory said the analogy failed, so the tutor chose a visual counterexample instead. Mia understood. Next shares this lesson safely.',
+  act:async()=>{const sp=CONCEPTS[0];
+    if(sp.example_answers[1])$('answerText').value=sp.example_answers[1];
+    await run('Mia','understood');}},
+ {t:'#sharedCard',title:'Shared with consent, anonymously',
+  text:'Only concept + strategy + outcome moved to shared memory. No name, no private history. Next: a brand-new learner benefits on day one.',
+  act:async()=>{await $('promote').onclick();window.__showTab('memory');}},
+ {t:'#result',title:'Leo skips the dead end',
+  text:'Leo has no history, but shared memory rules out the failed analogy. He gets the working strategy first. Next: the evidence at scale.',
+  act:async()=>{$('answerText').value='';await run('Leo','understood');$('learner').value='Leo';}},
+ {t:'[data-tabgroup="proof"]',title:'Proof — 12 learners, live',
+  text:'Same benchmark, run live now: StudyTrace vs a tutor with no memory. Watch the numbers.',
+  act:async()=>{window.__showTab('proof');await $('cohort').onclick();}},
+ {t:'[data-tabgroup="proof"]',title:'That is StudyTrace',
+  text:'12/12 understood vs 4/12 · 0 repeated failed hints vs 16 · 88% fewer context tokens. Explore the Memory and Audit tabs, or replay the tour anytime.'},
+];
+let tourIdx=-1;
+function tourSpot(){
+  document.querySelectorAll('.tour-spot').forEach(e=>e.classList.remove('tour-spot'));
+  const step=TOUR[tourIdx], el=document.querySelector(step.t);
+  if(el){el.classList.add('tour-spot');
+    el.scrollIntoView({behavior:'smooth',block:'center'});}
+  $('tourStep').textContent='STEP '+(tourIdx+1)+' OF '+TOUR.length;
+  $('tourTitle').textContent=step.title;
+  $('tourText').textContent=step.text;
+  $('tourDots').innerHTML=TOUR.map((_,i)=>
+    `<i class="${i<=tourIdx?'on':''}"></i>`).join('');
+  $('tourBack').disabled=tourIdx===0;
+  $('tourNext').textContent=tourIdx===TOUR.length-1?'Finish ✓':'Next →';
+  setTimeout(()=>{const b=$('tourBubble');
+    const r=el?el.getBoundingClientRect():{bottom:120,left:16};
+    b.style.left=Math.max(16,Math.min(innerWidth-396,r.left))+'px';
+    b.style.top=(r.bottom+14+190<innerHeight?r.bottom+14:
+      Math.max(16,innerHeight-230))+'px';},350);
+}
+function tourEnd(){tourIdx=-1;$('tourBubble').hidden=true;
+  document.querySelectorAll('.tour-spot').forEach(e=>e.classList.remove('tour-spot'));}
+$('startDemo').onclick=()=>{tourIdx=0;$('tourBubble').hidden=false;tourSpot();};
+$('tourSkip').onclick=tourEnd;
+$('tourBack').onclick=()=>{if(tourIdx>0){tourIdx--;tourSpot();}};
+$('tourNext').onclick=async()=>{
+  if(tourIdx>=TOUR.length-1){tourEnd();return;}
+  const step=TOUR[tourIdx];
+  $('tourNext').disabled=true;$('tourNext').textContent='Working…';
+  try{if(step.act)await step.act();}catch(e){}
+  $('tourNext').disabled=false;tourIdx++;tourSpot();
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tourIdx>=0)tourEnd();});
 
 /* ---------- init ---------- */
 (async () => {

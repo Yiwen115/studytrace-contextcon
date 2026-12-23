@@ -88,12 +88,15 @@ changes behaviour; it is not a claim about real-world learning gains.
 | Impact & usefulness | 25% | New learners skip known dead ends on day one; teachers get cohort teaching evidence without names; spaced-repetition queue; learner data export; works offline for any classroom |
 | Technical execution | 20% | Zero dependencies, 13 unit tests, hash-chained tamper-evident traces with replay/resume, idempotent promotion, per-concept scoping, graceful LLM fallback, input validation and payload limits |
 | Innovation | 15% | Shared memory as *governed teaching evidence*, not chat logs; transparent typed-answer diagnosis with cues in the trace; privacy by construction |
-| Presentation | 10% | Animated agent feed, memory graph, mastery/token charts, trace timeline with replay slider, teacher dashboard, live cohort re-run, <5 min demo video |
+| Presentation | 10% | 2-minute guided tour, animated agent feed, memory graph, mastery/token charts, trace timeline with replay slider, teacher dashboard, live cohort re-run, <5 min demo video |
 
 ## What the demo UI shows
 Zero-dependency, offline-capable, no CDNs or web fonts, mobile-responsive,
 keyboard-focus visible, `prefers-reduced-motion` respected:
 
+- **2-minute guided tour** — one click walks Mia's failure, the memory-driven
+  switch, anonymised promotion and Leo's shortcut, spotlighting each panel
+  and triggering the real actions (no canned screenshots).
 - **Type your own answer** — example answers per concept, live classification
   with confidence and matched cues.
 - **Animated agent activity feed** — Diagnostic → Tutor retrieve → decide →
