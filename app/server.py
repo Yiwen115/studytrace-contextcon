@@ -10,6 +10,7 @@ import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote_plus
 
 from studytrace import (CONCEPT, CONCEPTS, OptionalLLM, StudyTrace,
                         make_memory)
@@ -41,8 +42,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path, _, query = self.path.partition("?")
-        params = dict(pair.split("=", 1) for pair in query.split("&")
-                      if "=" in pair)
+        params = dict((unquote_plus(k), unquote_plus(v)) for k, v in
+                      (pair.split("=", 1) for pair in query.split("&")
+                      if "=" in pair))
         if path == "/api/health":
             self._json({"ok": True, "backend": APP.memory.name,
                         "llm_enabled": APP.llm is not None,

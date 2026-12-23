@@ -124,9 +124,11 @@
   #tourDots{display:flex;gap:6px;margin:14px 0}
   #tourDots i{width:9px;height:9px;border-radius:50%;background:var(--soft)}
   #tourDots i.on{background:var(--accent)}
-  .tourbtns{display:flex;gap:8px;justify-content:space-between;position:sticky;
+  .tourbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;position:sticky;
     bottom:-18px;background:#fff;padding:10px 0 2px;margin-top:4px}
-  .tourbtns .right{display:flex;gap:8px}
+  .tourbtns .right{display:flex;flex-wrap:wrap;gap:8px}
+  .feed .what,.timeline li,#chain,#status,.hint{overflow-wrap:anywhere}
+  @media(max-width:480px){.card{padding:16px}main{padding-left:12px;padding-right:12px}header{padding-left:12px;padding-right:12px}.bar-row{grid-template-columns:96px 1fr 44px;gap:8px}}
   @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -328,16 +330,7 @@ function animateBars(root) {
   requestAnimationFrame(() => root.querySelectorAll('.bar i').forEach(
     el => el.style.width = el.dataset.w + '%'));
 }
-function countUp(el) {
-  const to = +el.dataset.to, t0 = performance.now();
-  el.textContent = to; /* correct value first; animation is only decoration */
-  (function tick(t) {
-    const p = Math.min(1, (t - t0) / 900);
-    el.textContent = Math.round(to * p);
-    if (p < 1) requestAnimationFrame(tick); else el.textContent = to;
-  })(t0);
-  setTimeout(() => { el.textContent = to; }, 1100); /* rAF may stall */
-}
+function countUp(el) { el.textContent = el.dataset.to; }
 function setFinalCounts() {
   document.querySelectorAll('.count').forEach(
     el => { el.textContent = el.dataset.to; });
@@ -523,8 +516,9 @@ $('promote').onclick = async () => {
   try {
     const r = await post('/api/promote',
       {learner: $('learner').value || 'Mia', concept: $('concept').value, consent: true});
-    $('status').textContent =
-      `Promoted ${r.promoted} anonymised pattern(s) to shared memory. No learner name was stored.`;
+    $('status').textContent = r.promoted
+      ? `Promoted ${r.promoted} anonymised pattern(s) to shared memory. No learner name was stored.`
+      : 'Nothing new to promote — run a session first, or the pattern is already shared.';
     await refresh();
     $('sharedCard').classList.remove('flash');
     void $('sharedCard').offsetWidth;
@@ -540,6 +534,7 @@ $('reset').onclick = async () => { await post('/api/reset'); location.reload(); 
 $('concept').onchange = () => {
   const spec = CONCEPTS.find(c => c.id === $('concept').value);
   if (!spec) return;
+  $('answerText').value = '';
   $('question').textContent = '“' + spec.question + '”';
   $('answerText').placeholder = 'Type your answer here… e.g. “' +
     (spec.example_answers[0] || '') + '”';
@@ -645,7 +640,7 @@ $('cohort').onclick = async () => {
   const show=t=>{document.querySelectorAll('[data-tabgroup]').forEach(
       el=>el.style.display=el.dataset.tabgroup===t?'':'none');
     document.querySelectorAll('.tabs button').forEach(
-      b=>b.classList.toggle('on',b.dataset.tab===t));};
+      b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t);});};
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
   window.__showTab=show; show('proof');
 })();
@@ -672,6 +667,7 @@ function setGuide(n){
 }
 $('startDemo').onclick=()=>{$('demoCard').scrollIntoView({behavior:'smooth'});$('guideNext').focus();};
 $('guideNext').onclick=async()=>{
+  if(guideStep===0&&CONCEPTS[0]){$('concept').value=CONCEPTS[0].id;$('concept').onchange();}
   const spec=CONCEPTS.find(c=>c.id===$('concept').value)||CONCEPTS[0];
   $('guideNext').disabled=true;
   try{
@@ -697,7 +693,7 @@ setGuide(0);
 const TOUR=[
  {t:'#demoCard',title:'Welcome — 2 minutes, one story',
   text:'AI tutors forget and repeat failed hints. We will follow one learner, Mia, then a new learner, Leo. Press Next and watch it happen live.'},
- {t:'#answerText',title:'Step 1 · Mia answers',
+ {t:'#answerText',title:'Mia answers',
   text:'Mia thinks ice-cream sales cause drowning. Her answer is filled in. Next runs her first session — watch the tutor fail, and remember it.',
   act:async()=>{await post('/api/reset');await refresh();$('learner').value='Mia';
     const sp=CONCEPTS[0];$('concept').value=sp.id;$('concept').onchange();
@@ -722,8 +718,10 @@ const TOUR=[
  {t:'[data-tabgroup="proof"]',title:'That is StudyTrace',
   text:'12/12 understood vs 4/12 · 0 repeated failed hints vs 16 · 88% fewer context tokens. Explore the Memory and Audit tabs, or replay the tour anytime.'},
 ];
-let tourIdx=-1;
+let tourIdx=-1; const tourDone=new Set();
 function tourSpot(){
+  if(tourIdx===4)window.__showTab('memory');
+  if(tourIdx>=6)window.__showTab('proof');
   document.querySelectorAll('.tour-spot').forEach(e=>e.classList.remove('tour-spot'));
   const step=TOUR[tourIdx], el=document.querySelector(step.t);
   if(el){el.classList.add('tour-spot');
@@ -754,14 +752,14 @@ addEventListener('resize',()=>{
 });
 function tourEnd(){tourIdx=-1;$('tourBubble').hidden=true;
   document.querySelectorAll('.tour-spot').forEach(e=>e.classList.remove('tour-spot'));}
-$('startDemo').onclick=()=>{tourIdx=0;$('tourBubble').hidden=false;tourSpot();};
+$('startDemo').onclick=()=>{tourDone.clear();tourIdx=0;$('tourBubble').hidden=false;tourSpot();};
 $('tourSkip').onclick=tourEnd;
 $('tourBack').onclick=()=>{if(tourIdx>0){tourIdx--;tourSpot();}};
 $('tourNext').onclick=async()=>{
   if(tourIdx>=TOUR.length-1){tourEnd();return;}
   const step=TOUR[tourIdx];
   $('tourNext').disabled=true;$('tourNext').textContent='Working…';
-  try{if(step.act)await step.act();}catch(e){}
+  try{if(step.act&&!tourDone.has(tourIdx)){await step.act();tourDone.add(tourIdx);}}catch(e){}
   $('tourNext').disabled=false;tourIdx++;tourSpot();
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tourIdx>=0)tourEnd();});
